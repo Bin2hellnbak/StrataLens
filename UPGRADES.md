@@ -77,3 +77,9 @@ The specialist gave zero tooth suggestions on 2,847 other single-view embeddings
 The v0.10 app enlarged a 720p preview up to 6×. On a 1080 × 2340 display, that left roughly 77 pixels across the guide at maximum zoom. The model expects 224. The new Camera2 path requests zoom before preview delivery and prefers a logical rear camera with a 1920 × 1080 stream. With those dimensions about 691 preview pixels span the guide at every zoom step. This is a sampling measurement, not a measure of optical sharpness. Lens switching, sensor cropping, interpolation, lighting and minimum focus distance depend on the phone.
 
 Test on a physical S26 Ultra at 1×, 2×, 3×, 5× and 6×. Check portrait orientation, focus and sharpness on a fixed subject, daylight versus indoor lighting, the delay before a new match and whether native lens switching works through the Android camera API. Keep this issue open until device feedback arrives.
+
+### v0.12 · Portrait rotation regression
+
+The v0.11 Camera2 preview applied the sensor angle to a TextureView whose camera producer already accounts for sensor mounting. A portrait display with a 90° sensor received another quarter turn. The preview now compensates for display rotation only. Sensor-to-display rotation remains in use for preview dimensions and focus coordinates.
+
+The previous geometry test accepted a sideways image because it checked only centre and bounds. The new regression test places different marks at the top, bottom and left of a simulated upright preview and follows them through the view transform, model input and held frame. It failed against v0.11. Verify on a physical S26 Ultra at launch, after Resume and after zooming.

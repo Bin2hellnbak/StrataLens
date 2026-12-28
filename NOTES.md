@@ -1,1 +1,1 @@
-Uses Android Camera2 zoom on supported devices, with a higher resolution preview and camera-reported zoom. Scanning waits for zoom to settle. Older cameras use limited digital magnification to preserve detail.
+Fixes the sideways Camera2 preview in portrait. Keeps camera zoom and tap-to-focus. The preview, scanner and held image now share the upright framing.

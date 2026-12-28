@@ -16,7 +16,7 @@ final class ZoomCamera {
  CaptureRequest.Builder request;
  Surface output;
  Rect sensor;
- int rotation,afMode,afRegions;
+ int sensorToDisplay,displayDegrees,afMode,afRegions;
  boolean flash,autoFocus;
  float maxZoom,requested=1,confirmed=1;
  long changed;
@@ -59,8 +59,9 @@ final class ZoomCamera {
    CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE:CaptureRequest.CONTROL_AF_MODE_OFF;
   afRegions=selected.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF);
   flash=Boolean.TRUE.equals(selected.get(CameraCharacteristics.FLASH_INFO_AVAILABLE));
-  rotation=(selected.get(CameraCharacteristics.SENSOR_ORIENTATION)-a.getWindowManager().getDefaultDisplay().getRotation()*90+360)%360;
-  boolean swap=rotation%180!=0;
+  displayDegrees=a.getWindowManager().getDefaultDisplay().getRotation()*90;
+  sensorToDisplay=(selected.get(CameraCharacteristics.SENSOR_ORIENTATION)-displayDegrees+360)%360;
+  boolean swap=sensorToDisplay%180!=0;
   a.previewWidth=swap?size.getHeight():size.getWidth();
   a.previewHeight=swap?size.getWidth():size.getHeight();
   a.fillPreview();orient();
@@ -81,7 +82,7 @@ final class ZoomCamera {
        if(!current()){s.close();return;}
        session=s;
        try{
-        repeat();a.touch.attach(rotation,false);a.previewStarted();
+        repeat();a.touch.attach(sensorToDisplay,false);a.previewStarted();
        }catch(Exception e){fail();}
       }
       public void onConfigureFailed(CameraCaptureSession s){fail();}
@@ -93,15 +94,17 @@ final class ZoomCamera {
   },a.ui);
   return true;
  }
- static Matrix transform(int w,int h,int degrees){
+ // TextureView already incorporates the camera producer's sensor transform.
+ // Only compensate for the display here. Keep sensorToDisplay for AF and sizing.
+ static Matrix transform(int w,int h,int displayDegrees){
   Matrix m=new Matrix();
-  if(w>0&&h>0){
-   m.setRotate(degrees,w*.5f,h*.5f);
-   if(degrees%180!=0)m.postScale((float)w/h,(float)h/w,w*.5f,h*.5f);
+  if(w>0&&h>0&&displayDegrees!=0){
+   m.setRotate(-displayDegrees,w*.5f,h*.5f);
+   if(displayDegrees%180!=0)m.postScale((float)w/h,(float)h/w,w*.5f,h*.5f);
   }
   return m;
  }
- void orient(){a.view.setTransform(transform(a.view.getWidth(),a.view.getHeight(),rotation));}
+ void orient(){a.view.setTransform(transform(a.view.getWidth(),a.view.getHeight(),displayDegrees));}
  void fail(){
   if(!current())return;
   a.legacyOnly=true;a.release();a.view.postDelayed(a::open,250);

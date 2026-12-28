@@ -23,6 +23,8 @@ public class ZoomTest {
   for(int d:new int[]{0,90,180,270}){
    float[] points={0,0,540,960,1080,1920};
    ZoomCamera.transform(1080,1920,d).mapPoints(points);
+   assertEquals(d==180||d==270?1080:0,points[0],.01);
+   assertEquals(d==90||d==180?1920:0,points[1],.01);
    assertEquals(540,points[2],.01);assertEquals(960,points[3],.01);
    assertEquals(1080,Math.abs(points[0]-points[4]),.01);
    assertEquals(1920,Math.abs(points[1]-points[5]),.01);
@@ -63,6 +65,27 @@ public class ZoomTest {
   assertEquals(5f,a.modern.confirmed,.001);
   a.root.layout(0,0,1080,2340);a.view.layout(-118,0,1198,2340);
   assertEquals(691,a.scanEdge(raw));
+  // Camera2's SurfaceTexture has already applied the sensor orientation.
+  // Mark the top, bottom and left of the upright scene independently.
+  a.modern.orient();
+  Matrix applied=a.view.getTransform(null);
+  assertEquals(90,a.touch.rotation);
+  assertEquals(1920,a.previewHeight);
+  Bitmap scene=Bitmap.createBitmap(1316,2340,Bitmap.Config.ARGB_8888);
+  Canvas marks=new Canvas(scene);Paint paint=new Paint();
+  paint.setColor(Color.RED);marks.drawRect(620,850,695,930,paint);
+  paint.setColor(Color.BLUE);marks.drawRect(620,1410,695,1490,paint);
+  paint.setColor(Color.GREEN);marks.drawRect(330,1130,410,1210,paint);
+  Bitmap preview=Bitmap.createBitmap(1316,2340,Bitmap.Config.ARGB_8888);
+  new Canvas(preview).drawBitmap(scene,applied,null);
+  assertEquals("Top moved sideways",Color.RED,preview.getPixel(658,890));
+  assertEquals(Color.BLUE,preview.getPixel(658,1450));
+  assertEquals(Color.GREEN,preview.getPixel(370,1170));
+  Bitmap upright=Bitmap.createScaledBitmap(preview,1080,1920,true);
+  Bitmap input=a.modelInput(a.touch.visibleFrame(upright));
+  assertEquals(Color.RED,input.getPixel(112,38));
+  assertEquals(Color.BLUE,input.getPixel(112,186));
+  assertEquals(Color.GREEN,input.getPixel(36,112));
   String folder=System.getProperty("test.teeth");
   if(folder!=null){
    a.worker.submit(()->{}).get();
@@ -79,6 +102,10 @@ public class ZoomTest {
   a.touch.restoreFocus();
   a.touch.target=100;a.touch.applyZoom();
   assertEquals(1f,a.modern.request.get(CaptureRequest.CONTROL_ZOOM_RATIO),.001);
+  a.displayFrame(upright,true);
+  Bitmap held=((android.graphics.drawable.BitmapDrawable)a.still.getDrawable()).getBitmap();
+  assertEquals(Color.RED,held.getPixel(540,730));
+  assertEquals(Color.BLUE,held.getPixel(540,1190));
   controller.pause().stop().destroy();assertNull(a.modern);
  }
 }
