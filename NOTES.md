@@ -1,1 +1,1 @@
-Edge-to-edge camera with hidden system bars. Adds 69 natural gypsum and selenite references and a tighter second look for narrow crystals. Tentative selenite matches are marked uncertain. Swipe from the edge to reveal navigation.
+Adds offline comparisons for 22 mineral combinations, including baryte with calcite. Tap the result for a worldwide field guide. A similar reference is a clue, not proof of both minerals. Future updates allow a one-time mobile data choice.

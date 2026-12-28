@@ -21,6 +21,13 @@ public class UpdatesTest {
   u.available=new JSONObject("{\"tag\":\"v0.3\",\"patch\":452979,\"notes\":\"Camera fixes\"}");
   u.offer(true);
   assertTrue(u.dialog.isShowing());
+  assertEquals("Update",u.dialog.getButton(-1).getText().toString());
+  if(u.wifi()==null){
+   u.dialog.getButton(-1).performClick();
+   Shadows.shadowOf(Looper.getMainLooper()).idle();
+   assertEquals("Use data",u.dialog.getButton(-1).getText().toString());
+   assertTrue(u.prefs.getBoolean("wifi",true));
+  }
   u.dialog.getButton(-2).performClick();
   Shadows.shadowOf(Looper.getMainLooper()).idle();
   assertNull(u.thread);

@@ -10,7 +10,46 @@ final class Matcher {
  static final int D=768;
  private float[] crystalWeights,crystalRefs;
  private int selenite=-1;
- int extra;
+ int extra,additional;
+ String[] associations=new String[0];
+ int[] specimens;
+ private float[][] views;
+ void loadPairs(InputStream in)throws IOException{
+  try(DataInputStream d=new DataInputStream(new BufferedInputStream(in))){
+   int n=d.readInt();
+   associations=new String[n];specimens=new int[n];views=new float[n][];
+   for(int i=0;i<n;i++){
+    associations[i]=d.readUTF();
+    additional+=specimens[i]=d.readInt();
+    views[i]=read(d,D*d.readInt());
+   }
+  }
+ }
+ // Require separation from both the original library and other associations.
+ // Multiple crops of the same image count as a single vote.
+ private void association(float[] x,float baseline,Match result){
+  int index=-1,runner=-1;
+  float best=0,second=0;
+  for(int i=0;i<views.length;i++){
+   float value=0;
+   for(int j=0;j<views[i].length;j+=D)value=Math.max(value,dot(x,views[i],j));
+   if(value>best){runner=index;second=best;best=value;index=i;}
+   else if(value>second){runner=i;second=value;}
+  }
+  if(best>=.75f&&best>Math.max(baseline,second)+.05f){
+   result.pair=index;
+   result.comparison=associations[index];
+  }else if(best>=.60f&&best>baseline+.02f&&second>.46f){
+   // A weaker comparison can suggest only the component shared by two labels.
+   for(String a:associations[index].split(" [+] "))for(String b:associations[runner].split(" [+] ")){
+    if(a.equalsIgnoreCase(b)){
+     result.pair=index;
+     result.comparison=Character.toUpperCase(a.charAt(0))+a.substring(1);
+     return;
+    }
+   }
+  }
+ }
  void loadCrystals(InputStream in)throws IOException{
   try(DataInputStream data=new DataInputStream(new BufferedInputStream(in))){
    extra=data.readInt();
@@ -44,6 +83,8 @@ final class Matcher {
  static class Match {
   int[] top={-1,-1,-1};
   float similarity,margin,score;
+  int pair=-1;
+  String comparison;
   boolean crystal;
   boolean tentative;
   boolean strong(){return crystal?!tentative:similarity>=.42f && margin>=.085f && score>=.34f;}
@@ -69,6 +110,10 @@ final class Matcher {
   }
   result.similarity=sim[top[0]];result.score=scores[top[0]];
   result.margin=result.score-scores[top[1]];
+  float nearestBase=0;
+  for(float v:sim)nearestBase=Math.max(nearestBase,v);
+  association(x,nearestBase,result);
+  if(result.pair>=0)return result;
   if(selenite>=0 && (!result.strong() || names[top[0]].equals("Gypsum"))){
    float affinity=dot(x,crystalWeights,0);
    if(affinity>=.32f){

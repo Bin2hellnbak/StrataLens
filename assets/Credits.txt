@@ -12,3 +12,4 @@ sayanroy058/fossil-image (Geo Fossils-I, CC0 listing).
 Additional fossil specimens accessed via GBIF. See Fossils.tsv for original URLs, authors, license terms and occurrence identifiers. Media converted to embeddings. No ownership of source images is claimed.
 Archive labels can contain translated names, synonyms, rock types and gem varieties. Group names describe appearance only. Some modern shells resemble fossils.
 Three guide photographs are also included under CC BY 4.0. See the original records in Fossils.tsv. Museum images are reproduced unchanged.
+Mixed mineral comparisons • MineralImage5K, 265 additional crops under the terms above. Sidcup Lapidary and Mineral Society, Sheppey FT 09, DSCN0139b and DSCN0124b. Numerical features only. Source list in Pairs.txt.

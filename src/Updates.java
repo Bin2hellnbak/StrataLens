@@ -99,10 +99,15 @@ final class Updates {
   long bytes=available.optLong(patch?"patch":"size");
   String details=patch?available.optString("notes"):"The smaller update could not be applied. Download the full signed app instead?";
   boolean limited=prefs.getBoolean("wifi",true)&&wifi()==null;
-  String info=details+"\n\n"+String.format(Locale.UK,"%.1f MB",bytes/1000000.0)+(limited?" · Wi-Fi required":"");
+  String info=details+"\n\n"+String.format(Locale.UK,"%.1f MB",bytes/1000000.0)+(limited?" · Wi-Fi unavailable":"");
   TextView body=a.label(info,16,0xffedf6ff);body.setPadding(a.dp(24),a.dp(18),a.dp(24),a.dp(12));
   dialog=new AlertDialog.Builder(a).setTitle("StrataLens "+available.optString("tag")+" available").setView(body)
-    .setNegativeButton("Later",null).setPositiveButton(limited?"Settings":"Update",(d,i)->{if(limited)options();else download(patch);}).show();
+    .setNegativeButton("Later",null).setPositiveButton("Update",(d,i)->{
+     if(!limited){download(patch,false);return;}
+     dialog=new AlertDialog.Builder(a).setTitle("Use mobile data once?")
+      .setMessage("Wi-Fi is unavailable. Your Wi-Fi preference will stay on for future downloads.")
+      .setNegativeButton("Cancel",null).setPositiveButton("Use data",(v,j)->download(patch,true)).show();
+    }).show();
   dialog.getWindow().setBackgroundDrawable(a.box(0xf01a2834,24));
   dialog.getButton(-1).setTextColor(a.mint);dialog.getButton(-2).setTextColor(a.soft);
  }
@@ -120,14 +125,14 @@ final class Updates {
   if(next==null||!ours.packageName.equals(next.packageName)||next.versionCode!=m.getInt("code")||next.versionCode<=ours.versionCode
      ||ours.signatures==null||ours.signatures.length==0||!Arrays.equals(ours.signatures,next.signatures))throw new IOException();
  }
- void download(boolean patch){
+ void download(boolean patch,boolean allowData){
   cancel();int id=generation;JSONObject m=available;
   dialog=new AlertDialog.Builder(a).setTitle("Updating StrataLens").setMessage("Downloading and verifying… Keep this screen open.")
    .setCancelable(false).setNegativeButton("Cancel",(d,w)->cancel()).show();
   thread=new Thread(()->{
    File tmp=null;
    try{
-    boolean only=prefs.getBoolean("wifi",true);
+    boolean only=!allowData&&prefs.getBoolean("wifi",true);
     Network net=only?wifi():null;
     if(only&&net==null)throw new IOException();
     tmp=File.createTempFile("release-",".apk",a.getCacheDir());

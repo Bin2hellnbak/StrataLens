@@ -6,13 +6,21 @@ Android 7 or later. Install v0.2 or later once to enable in-app updates. Keep yo
 
 ## Updates and privacy
 
-Opening the app fetches a small version file from GitHub Releases. GitHub and its file delivery service receive normal connection data such as an IP address. The app sends no images, results or device identifiers. The camera, photo matching and Folkestone guide work offline. There are no scheduled jobs, services, ads or analytics.
+Opening the app fetches a small version file from GitHub Releases. GitHub and its file delivery service receive normal connection data such as an IP address. The app sends no images, results or device identifiers. The camera, photo matching and field guide work offline. There are no scheduled jobs, services, ads or analytics.
 
-Tap the result panel and choose **Updates** to disable checks, check manually or change the default Wi-Fi restriction for downloads. A newer release shows its notes and offers **Update** or **Later**. Remain in the app while downloading. Leaving the screen stops update work. Android may ask for permission to install apps from StrataLens and will confirm installation.
+Tap the result panel and choose **Updates** to disable checks, check manually or change the default Wi-Fi restriction for downloads. A newer release shows its notes and offers **Update** or **Later**. From v0.4 you can approve mobile data once when Wi-Fi is unavailable. Remain in the app while downloading. Leaving the screen stops update work. Android may ask for permission to install apps from StrataLens and will confirm installation.
 
 The updater reconstructs the signed package from a small patch and installed assets. It checks the file digest, package name, version and signing certificate before handing the file to Android. If reuse fails, a separate prompt offers the full APK. The initial APK download is about 174 MiB. Patch sizes depend on the changes.
 
-## Camera in v0.3
+## Mixed specimens in v0.4
+
+The offline field guide covers minerals and fossil shapes without assuming a location. Try the whole specimen, then the crystals and exposed base separately. The library lists 22 combinations. A plus sign describes a visually similar reference. It cannot establish that both minerals are present. If two reference labels share a mineral and the evidence for the full pair is weaker, the scanner can suggest the shared mineral alone.
+
+There are 265 additional MineralImage5K specimen crops and two field photos represented by numerical features. See [reference list](assets/Pairs.txt). The Sidcup field report's DSCN0139b and DSCN0124b are references. DSCN0127b and DSCN0117b are tuning checks from the same page and may show related specimens. None provides an independent estimate of field accuracy.
+
+The comparison is conservative. In a leave-one-out check on the 265 museum examples, no other example cleared the full-pair similarity and separation thresholds. Expect many misses for unfamiliar specimens. The new comparison layer alone produced no suggestions on 200 unrelated image embeddings. This is a single-view check and does not test the entire camera pipeline.
+
+## Camera
 
 The preview extends behind both system bars. Swipe from an edge to show them temporarily. For a narrow crystal, hold it upright and center it in the guide. If the first view is inconclusive, the app checks a closer crop. For screen images, opening the original photo avoids reflections and display artifacts.
 
@@ -20,7 +28,7 @@ The selenite classifier uses 69 additional gypsum specimens with multiple input 
 
 ## Identification limits
 
-The reference index covers 11,097 examples and 1,051 labels including 14 fossil groups. Many mineral labels have only a few examples. In the version 0.2 benchmark on 2,477 held-out images, 483 cleared the possible-match threshold and 474 of those had the correct label. The rest were uncertain or unclear. These internal results do not establish beach accuracy, species, composition or authenticity. Some archive names are translated.
+The reference index covers 11,364 examples and 1,051 base labels including 14 fossil groups. Many mineral labels have only a few examples. In the version 0.2 benchmark on 2,477 held-out images, 483 cleared the possible-match threshold and 474 of those had the correct label. The rest were uncertain or unclear. These internal results do not establish beach accuracy, species, composition or authenticity. Some archive names are translated.
 
 Personal, noncommercial use. See [credits](assets/Credits.txt) and [collection attribution](assets/Fossils.tsv).
 

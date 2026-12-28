@@ -30,6 +30,28 @@ public class CameraTest {
    assertTrue(a.view.getLayoutParams().width>=1080);
   }
   assertNotNull(a.engine);assertEquals(69,a.engine.matcher.extra);
+  assertEquals(267,a.engine.matcher.additional);
+  String field=System.getProperty("field.samples");
+  if(field!=null){
+   for(String id:new String[]{"DSCN0139b","DSCN0124b","DSCN0127b","DSCN0117b","dscn0141b"}){
+    Bitmap frame=BitmapFactory.decodeFile(field+"/"+id+".jpg");
+    Matcher.Match match=a.engine.scan(frame);
+    a.paused=true;a.show(match);
+    String result=a.name.getText().toString();
+    System.out.println(id+" => "+result);
+    if(id.equals("DSCN0139b")){
+     assertEquals("Baryte + calcite",result);
+     Bitmap square=a.square(frame,Math.min(frame.getWidth(),frame.getHeight()));
+     Matcher.Match crop=a.engine.scan(Bitmap.createScaledBitmap(square,224,224,true));
+     a.last=-1;a.paused=false;a.show(crop);
+     assertEquals("Hold steady",a.name.getText().toString());
+     a.show(crop);
+     assertEquals("Baryte + calcite",a.name.getText().toString());
+    }
+    if(id.equals("DSCN0127b")||id.equals("DSCN0117b"))assertEquals("Baryte",result);
+    if(id.equals("dscn0141b"))assertEquals(-1,match.pair);
+   }
+  }
   String file=System.getProperty("test.samples");
   if(file!=null){
    int matches=0,possible=0;
@@ -42,7 +64,7 @@ public class CameraTest {
     if(result.contains("Selenite")){matches++;if(m.strong())possible++;}
    }
    System.out.println("Selenite hits "+matches+" possible "+possible);
-   assertTrue(matches>=9);
+   assertTrue(matches>=13);
   }
   controller.pause().stop().destroy();
  }

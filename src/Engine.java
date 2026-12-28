@@ -27,11 +27,12 @@ final class Engine {
    session=env.createSession(file.getPath(),opt);
   }
   matcher=new Matcher(c.getAssets().open("index.bin"));
+  matcher.loadPairs(c.getAssets().open("pairs.dat"));
   matcher.loadCrystals(c.getAssets().open("selenite.dat"));
  }
  Matcher.Match scan(Bitmap frame)throws Exception{
   Matcher.Match full=run(Bitmap.createScaledBitmap(frame,224,224,true));
-  if(full==null||full.strong()||Thread.currentThread().isInterrupted())return full;
+  if(full==null||full.pair>=0||full.strong()||Thread.currentThread().isInterrupted())return full;
   // A slim specimen held vertically can occupy less than a third of the guide.
   // Exclude outer background and the hand at the base for a second look.
   int w=frame.getWidth(),h=frame.getHeight();
@@ -44,7 +45,7 @@ final class Engine {
    detail=Bitmap.createBitmap(frame,w*28/100,h*8/100,w*44/100,h*78/100);
   }
   Matcher.Match inner=run(Bitmap.createScaledBitmap(detail,224,224,true));
-  if(inner!=null&&(inner.strong()||(!full.crystal&&inner.crystal&&full.score<.39f)))return inner;
+  if(inner!=null&&(inner.pair>=0||inner.strong()||(!full.crystal&&inner.crystal&&full.score<.39f)))return inner;
   return full;
  }
  Matcher.Match run(Bitmap frame)throws Exception{

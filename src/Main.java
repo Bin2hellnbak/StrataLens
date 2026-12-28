@@ -21,6 +21,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  final int mint=0xff96f5db,soft=0xffc2cfda,ink=0xee0c1620;
  Updates updates; Glass panel,torchGlass; LinearLayout buttons,card; TextureView view; ImageView still; FrameLayout root; TextView state,name,hint,light,action,library;
  Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
+ String lastComparison;
  int serial,last=-1,repeats;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  GradientDrawable box(int color,int radius){
@@ -111,8 +112,8 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   action.setOnClickListener(v->{if(paused){resumeLive();}else if(camera==null){askCamera();}else if(ready){Bitmap b=view.getBitmap();if(b!=null)freeze(b,true);}guide.invalidate();});
   buttons.addView(action,new LinearLayout.LayoutParams(0,-2,1));card.addView(buttons);
   card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("StrataLens").setItems(
-    new String[]{paused?"Resume camera":camera==null?"Allow camera":"Hold this frame","Open photo","Reference library","Folkestone guide","Updates"},
-    (d,i)->{if(i==0)action.performClick();else if(i==1)photo.performClick();else if(i==2)catalog();else if(i==3)kent();else updates.options();}).show());
+    new String[]{paused?"Resume camera":camera==null?"Allow camera":"Hold this frame","Open photo","Reference library","Field guide","Updates"},
+    (d,i)->{if(i==0)action.performClick();else if(i==1)photo.performClick();else if(i==2)catalog();else if(i==3)guide();else updates.options();}).show());
   if(Build.VERSION.SDK_INT>=26)card.setTooltipText("Tap for options");
   add(card,Gravity.BOTTOM,-1,-2,16);
   root.setOnApplyWindowInsetsListener((v,i)->{
@@ -225,9 +226,14 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   });
  }
  void show(Matcher.Match m){
-  if(m==null||(!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
-  int k=m.top[0];repeats=k==last?repeats+1:1;last=k;
+  if(m==null||(m.pair<0&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
+  int k=m.pair>=0?engine.matcher.names.length+m.pair:m.top[0];repeats=k==last&&java.util.Objects.equals(lastComparison,m.comparison)?repeats+1:1;last=k;lastComparison=m.comparison;
   if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
+  if(m.pair>=0){
+   String label=m.comparison;
+   status("SIMILAR REFERENCE",label,label.contains("+")?"Scan the crystals and base separately. Both minerals may not be visible.":"Compare the crystal shape from another angle.");
+   return;
+  }
   String[] n=engine.matcher.names;
   boolean strong=m.strong()&&engine.matcher.counts[k]>=5;
   if(m.crystal){
@@ -259,25 +265,30 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(engine==null){message("Loading references…");return;}
   Matcher m=engine.matcher;
   LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(22),dp(14),dp(22),0);
-  body.addView(label(m.names.length+" labels  ·  "+(m.labels.length+m.extra)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
+  body.addView(label(m.names.length+" labels  ·  "+(m.associations.length-1)+" combinations  ·  "+(m.labels.length+m.extra+m.additional)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
   EditText search=new EditText(this);search.setHint("Find a label");search.setSingleLine();body.addView(search);
   ListView list=new ListView(this);ArrayList<String> rows=new ArrayList<>();
-  for(int i=0;i<m.names.length;i++)rows.add(m.names[i]+"  ·  "+m.counts[i]);
+  for(int i=0;i<m.names.length;i++)rows.add((m.names[i].equals("Barite")?"Baryte / Barite":m.names[i])+"  ·  "+m.counts[i]);
+  for(int i=0;i<m.associations.length;i++)rows.add(m.associations[i].replace("Baryte","Baryte / Barite")+"  ·  "+m.specimens[i]+" field or museum");
   ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,rows);list.setAdapter(adapter);body.addView(list,-1,Math.min(dp(310),root.getHeight()/3));
   search.addTextChangedListener(new android.text.TextWatcher(){
    public void beforeTextChanged(CharSequence s,int a,int b,int c){}
    public void onTextChanged(CharSequence s,int a,int b,int c){adapter.getFilter().filter(s);}
    public void afterTextChanged(android.text.Editable e){}
   });
-  new AlertDialog.Builder(this).setTitle("Reference library").setView(body).setPositiveButton("Close",null).setNegativeButton("Folkestone",(d,i)->kent()).setNeutralButton("Credits",(d,i)->credits()).show();
+  new AlertDialog.Builder(this).setTitle("Reference library").setView(body).setPositiveButton("Close",null).setNegativeButton("Field guide",(d,i)->guide()).setNeutralButton("Credits",(d,i)->credits()).show();
  }
- void kent(){
+ void guide(){
   ScrollView scroll=new ScrollView(this);
   LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
   body.setPadding(dp(24),dp(12),dp(24),dp(16));scroll.addView(body);
-  body.addView(label("FOLKESTONE  /  KENT",13,mint));
-  body.addView(label("Gault Clay fossils",26,Color.WHITE));
-  body.addView(label("\nAt Copt Point, the dark Gault Clay preserves marine life from the Albian stage of the Early Cretaceous. Loose finds can come from other rocks. Treat these museum names as comparisons only.\n",16,soft));
+  body.addView(label("FIELD GUIDE",13,mint));
+  body.addView(label("Minerals together",25,Color.WHITE));
+  body.addView(label("\nStart with the whole specimen in soft light. If crystals grow on a different surface, move closer until the crystals fill the centre. Then scan the exposed base separately. A + sign means a similar reference contains both minerals. One may be hidden in your view.\n",16,soft));
+  body.addView(label("Baryte (barite) + calcite",19,mint));
+  body.addView(label("Look for flat blades spreading into fans or rosettes over a lining of angled crystals. Baryte is unusually heavy for its size. Calcite can form slanted blocks or pointed crystals. Shape alone cannot confirm either mineral.\n",16,soft));
+  body.addView(label("Fossil shapes",25,Color.WHITE));
+  body.addView(label("Compare symmetry, ribs and growth lines. Turn the specimen to see the edge and underside. Modern shells can look similar.\n",16,soft));
   String[] files={"1055366642","1826404617","2243047579"};
   String[] titles={"Euhoplites · ammonite","Actinoceramus · bivalve","Chlamys · bivalve"};
   String[] notes={
@@ -292,7 +303,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    body.addView(label("\n"+titles[i],19,mint));body.addView(label(notes[i]+"\n",16,soft));
   }
   body.addView(label("Other finds",20,mint));
-  body.addView(label("Belemnite guards taper to a point and may have a hollow at the broad end. Pyrite can coat a fossil, so a metallic match may describe the coating. Photograph the outline and a second angle in diffuse light.\n\nCheck the tide before visiting and stay clear of unstable cliffs.\n\nMuseum specimens © The Trustees of the Natural History Museum, London. Euhoplites photo by Zoe Hughes. CC BY 4.0. Full records in Credits.",15,soft));
+  body.addView(label("Belemnite guards taper to a point and may have a hollow at the broad end. Pyrite can coat a fossil, so a metallic match may describe the coating. Photograph the outline and a second angle in diffuse light.\n\nLeave fragile specimens intact. Record where you found them and the surrounding rock.\n\nMuseum specimens © The Trustees of the Natural History Museum, London. Euhoplites photo by Zoe Hughes. CC BY 4.0. Full records in Credits.",15,soft));
   new AlertDialog.Builder(this).setView(scroll).setPositiveButton("Close",null).show();
  }
  void credits(){
