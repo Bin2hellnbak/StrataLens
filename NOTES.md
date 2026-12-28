@@ -1,1 +1,1 @@
-Adds named shark tooth comparisons and source records. Uses matching digital zoom for preview and scanning. Protects held results from stale frames and reconnects a stalled camera. Tooth percentages show visual similarity, not species certainty.
+Uses Android Camera2 zoom on supported devices, with a higher resolution preview and camera-reported zoom. Scanning waits for zoom to settle. Older cameras use limited digital magnification to preserve detail.

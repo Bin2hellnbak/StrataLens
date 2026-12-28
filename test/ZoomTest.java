@@ -1,0 +1,84 @@
+package app.stratalens.offline;
+import android.graphics.*;
+import android.hardware.camera2.*;
+import android.os.*;
+import android.util.Size;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import org.robolectric.shadows.ShadowCameraCharacteristics;
+import org.robolectric.shadows.StreamConfigurationMapBuilder;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=34,qualifiers="w360dp-h780dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ZoomTest {
+ @Test public void previewGeometry(){
+  Size full=new Size(1920,1080);
+  assertEquals(full,ZoomCamera.choose(new Size[]{new Size(1280,720),new Size(3840,2160),full}));
+  Rect sensor=new Rect(0,0,4000,3000);
+  assertEquals(new Rect(0,375,4000,2625),ZoomCamera.region(sensor,full,new Rect(-1000,-1000,1000,1000)));
+  for(int d:new int[]{0,90,180,270}){
+   float[] points={0,0,540,960,1080,1920};
+   ZoomCamera.transform(1080,1920,d).mapPoints(points);
+   assertEquals(540,points[2],.01);assertEquals(960,points[3],.01);
+   assertEquals(1080,Math.abs(points[0]-points[4]),.01);
+   assertEquals(1920,Math.abs(points[1]-points[5]),.01);
+  }
+ }
+ @Test public void cameraRatioWithoutSecondCrop()throws Exception{
+  RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
+  org.robolectric.android.controller.ActivityController<Main> controller=Robolectric.buildActivity(Main.class).setup();
+  Main a=controller.get();
+  CameraManager cm=a.getSystemService(CameraManager.class);
+  CameraCharacteristics c=ShadowCameraCharacteristics.newCameraCharacteristics();
+  ShadowCameraCharacteristics config=Shadows.shadowOf(c);
+  config.set(CameraCharacteristics.LENS_FACING,CameraCharacteristics.LENS_FACING_BACK);
+  config.set(CameraCharacteristics.SENSOR_ORIENTATION,90);
+  config.set(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE,new android.util.Range<Float>(.6f,10f));
+  config.set(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE,new Rect(0,0,4000,3000));
+  config.set(CameraCharacteristics.CONTROL_MAX_REGIONS_AF,1);
+  config.set(CameraCharacteristics.FLASH_INFO_AVAILABLE,true);
+  config.set(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES,new int[]{1,4});
+  config.set(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP,StreamConfigurationMapBuilder.newBuilder()
+   .addOutputSize(new Size(1280,720)).addOutputSize(new Size(1920,1080)).build());
+  Shadows.shadowOf(cm).addCamera("0",c);
+  if(!a.view.isAvailable())a.view.setSurfaceTexture(new SurfaceTexture(0));
+  Shadows.shadowOf(a.getApplication()).grantPermissions(android.Manifest.permission.CAMERA);
+  a.modern=new ZoomCamera(a);
+  assertTrue(a.modern.start());
+  Shadows.shadowOf(Looper.getMainLooper()).idle();
+  assertTrue(a.connected());assertEquals(1080,a.previewWidth);
+  a.touch.target=500;a.touch.applyZoom();
+  assertEquals(5f,a.modern.request.get(CaptureRequest.CONTROL_ZOOM_RATIO),.001);
+  assertTrue(a.modern.settling());
+  assertEquals(1f,a.view.getScaleX(),.001);
+  Bitmap raw=Bitmap.createBitmap(1080,1920,Bitmap.Config.ARGB_8888);
+  assertSame(raw,a.touch.visibleFrame(raw));
+  a.modern.reportZoom(2f,2f);
+  assertEquals(1f,a.modern.confirmed,.001);
+  a.modern.reportZoom(5f,5f);
+  assertEquals(5f,a.modern.confirmed,.001);
+  a.root.layout(0,0,1080,2340);a.view.layout(-118,0,1198,2340);
+  assertEquals(691,a.scanEdge(raw));
+  String folder=System.getProperty("test.teeth");
+  if(folder!=null){
+   a.worker.submit(()->{}).get();
+   Bitmap tooth=BitmapFactory.decodeFile(folder+"/nik_1252.jpg");
+   Bitmap detail=a.square(tooth,Math.round(tooth.getWidth()*.48f));
+   new Canvas(raw).drawBitmap(detail,null,new Rect(195,615,886,1306),new Paint(Paint.FILTER_BITMAP_FLAG));
+   Matcher.Match match=a.engine.scan(a.modelInput(a.touch.visibleFrame(raw)));
+   assertTrue(match.tooth);assertEquals("Otodus",match.comparison);
+  }
+  a.flash();assertTrue(a.torch);
+  assertEquals(5f,a.modern.request.get(CaptureRequest.CONTROL_ZOOM_RATIO),.001);
+  a.touch.focus(540,960);
+  assertTrue(a.touch.focusing);
+  a.touch.restoreFocus();
+  a.touch.target=100;a.touch.applyZoom();
+  assertEquals(1f,a.modern.request.get(CaptureRequest.CONTROL_ZOOM_RATIO),.001);
+  controller.pause().stop().destroy();assertNull(a.modern);
+ }
+}

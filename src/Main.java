@@ -26,6 +26,9 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  int restartAttempts;
  CameraTouch touch;
  ResultCard resultCard;
+ ZoomCamera modern;
+ boolean legacyOnly;
+ boolean connected(){return camera!=null||(modern!=null&&modern.session!=null);}
  Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
  String lastComparison;
  boolean previousEligible;
@@ -88,7 +91,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   }
   root=new FrameLayout(this);root.setBackgroundColor(0xff081019);setContentView(root);
   immersive();
-  view=new TextureView(this);add(view,Gravity.CENTER,-1,-1,0);view.setSurfaceTextureListener(this);
+  view=new TextureView(this);view.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(modern!=null)modern.orient();});add(view,Gravity.CENTER,-1,-1,0);view.setSurfaceTextureListener(this);
   still=new ImageView(this);still.setScaleType(ImageView.ScaleType.FIT_CENTER);still.setBackgroundColor(0xff081019);still.setVisibility(View.GONE);add(still,Gravity.CENTER,-1,-1,0);
   View guide=new View(this){
    Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -119,10 +122,10 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   photo.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_LOCAL_ONLY,true);try{startActivityForResult(i,1);}catch(Exception e){message("No local photo picker available");}});
   buttons.addView(photo,new LinearLayout.LayoutParams(0,-2,1));buttons.addView(new Space(this),dp(10),1);
   action=pill("Hold");action.setTextColor(0xff081019);action.setBackground(box(mint,24));
-  action.setOnClickListener(v->{if(paused){resumeLive();}else if(camera==null){askCamera();}else if(ready){Bitmap b=view.getBitmap();if(b!=null)freeze(touch.visibleFrame(b),true);}guide.invalidate();});
+  action.setOnClickListener(v->{if(paused){resumeLive();}else if(!connected()){askCamera();}else if(ready){Bitmap b=view.getBitmap();if(b!=null)freeze(touch.visibleFrame(b),true);}guide.invalidate();});
   buttons.addView(action,new LinearLayout.LayoutParams(0,-2,1));card.addView(buttons);
   card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("StrataLens").setItems(
-    new String[]{paused?"Resume camera":camera==null?"Allow camera":"Hold this frame","Open photo","Reference library","Field guide","Updates"},
+    new String[]{paused?"Resume camera":!connected()?"Allow camera":"Hold this frame","Open photo","Reference library","Field guide","Updates"},
     (d,i)->{if(i==0)action.performClick();else if(i==1)photo.performClick();else if(i==2)catalog();else if(i==3)guide();else updates.options();}).show());
   if(Build.VERSION.SDK_INT>=26)card.setTooltipText("Tap for options");
   add(card,Gravity.BOTTOM,-1,-2,16);
@@ -135,16 +138,16 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   root.requestApplyInsets();
   still.addOnLayoutChangeListener((v,l,t,r,bt,ol,ot,or,ob)->guide.invalidate());
   worker.execute(()->{try{
-    Engine e=new Engine(getApplicationContext());engine=e;ui.post(()->{if(!paused)prompt();schedule();});
+    Engine e=new Engine(getApplicationContext());engine=e;ui.post(()->{if(!paused&&(modern==null||connected()))prompt();schedule();});
    }catch(Throwable e){error(e,"Library unavailable","Free some storage and reopen StrataLens.");}});
  }
  void message(String m){Toast.makeText(this,m,Toast.LENGTH_SHORT).show();}
- void status(String s,String n,String h){resultCard.clear();state.setText(s);name.setText(n);hint.setText(h);hint.setVisibility(camera!=null&&!paused?View.GONE:View.VISIBLE);}
+ void status(String s,String n,String h){resultCard.clear();state.setText(s);name.setText(n);hint.setText(h);hint.setVisibility(connected()&&!paused?View.GONE:View.VISIBLE);}
  void prompt(){
-  buttons.setVisibility(camera==null?View.VISIBLE:View.GONE);
-  library.setVisibility(camera==null?View.VISIBLE:View.GONE);
-  light.setVisibility(camera!=null?View.VISIBLE:View.GONE);
-  if(camera==null){status("PHOTO MODE","Camera unavailable","Allow camera access or open a photo.");action.setText("Camera");}
+  buttons.setVisibility(!connected()?View.VISIBLE:View.GONE);
+  library.setVisibility(!connected()?View.VISIBLE:View.GONE);
+  light.setVisibility(connected()?View.VISIBLE:View.GONE);
+  if(!connected()){status("PHOTO MODE","Camera unavailable","Allow camera access or open a photo.");action.setText("Camera");}
   else if(engine!=null){status("SCANNING","Hold steady","Fill the frame with one crystal or fossil.");action.setText("Hold");}
  }
  void error(Throwable e,String n,String h){android.util.Log.e("StrataLens",n,e);ui.post(()->status("STRATALENS",n,h));}
@@ -165,14 +168,25 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(result.length>0&&result[0]==PackageManager.PERMISSION_GRANTED)open();else prompt();
  }
  void open(){
-  if(!active||paused||camera!=null||!view.isAvailable()||checkSelfPermission("android.permission.CAMERA")!=0)return;
+  if(!active||paused||modern!=null||camera!=null||!view.isAvailable()||checkSelfPermission("android.permission.CAMERA")!=0)return;
+  if(Build.VERSION.SDK_INT>=30&&!legacyOnly){
+   modern=new ZoomCamera(this);
+   try{
+    if(modern.start()){
+     ZoomCamera opening=modern;
+     ui.postDelayed(()->{if(modern==opening&&!connected())opening.fail();},4500);
+     return;
+    }
+   }catch(Exception e){android.util.Log.w("StrataLens","Camera2 unavailable",e);}
+   modern.close();modern=null;legacyOnly=true;
+  }
   try{
    Camera.CameraInfo info=new Camera.CameraInfo();int id=0;
    for(int i=0;i<Camera.getNumberOfCameras();i++){Camera.getCameraInfo(i,info);if(info.facing==Camera.CameraInfo.CAMERA_FACING_BACK){id=i;break;}}
    Camera.getCameraInfo(id,info);camera=Camera.open(id);
    Camera.Parameters params=camera.getParameters();Camera.Size best=null;double cost=Double.MAX_VALUE;
    for(Camera.Size size:params.getSupportedPreviewSizes()){
-    double c=Math.abs(size.width-1280)+Math.abs(size.height-720);
+    double c=Math.abs(size.width-1920)+Math.abs(size.height-1080);
     if(c<cost){cost=c;best=size;}
    }
    params.setPreviewSize(best.width,best.height);
@@ -184,11 +198,15 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    int w=rot%180==0?best.width:best.height,h=rot%180==0?best.height:best.width;
    previewWidth=w;previewHeight=h;fillPreview();
    camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();touch.attach(rot,front);
-   lastFrameAt=SystemClock.uptimeMillis();ui.postDelayed(checkPreview,3000);
-   prompt();schedule();
+   previewStarted();
   }catch(Exception e){release();prompt();android.util.Log.w("StrataLens","Preview",e);}
  }
+ void previewStarted(){
+  lastFrameAt=SystemClock.uptimeMillis();ui.removeCallbacks(checkPreview);ui.postDelayed(checkPreview,3000);
+  prompt();schedule();
+ }
  void flash(){
+  if(modern!=null){if(connected())modern.toggle();return;}
   if(camera==null)return;
   try{Camera.Parameters p=camera.getParameters();
    if(p.getSupportedFlashModes()==null||!p.getSupportedFlashModes().contains("torch")){message("No torch on this camera");return;}
@@ -199,31 +217,33 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   ui.removeCallbacks(checkPreview);touch.detach();
   ui.removeCallbacks(scan);ready=false;last=-1;repeats=0;
   if(!paused)serial++;
+  if(modern!=null){ZoomCamera old=modern;modern=null;old.close();}
   if(camera!=null){try{camera.stopPreview();}catch(Exception ignored){}camera.release();camera=null;}
   torch=false;torchGlass.setLit(false);torchGlass.update(null);if(!paused)panel.update(null);
  }
  public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){open();}
  public void onSurfaceTextureUpdated(SurfaceTexture s){
-  if(camera!=null&&active&&!paused){ready=true;lastFrameAt=SystemClock.uptimeMillis();restartAttempts=0;}
+  if(connected()&&active&&!paused){ready=true;lastFrameAt=SystemClock.uptimeMillis();restartAttempts=0;}
  }
  // A stalled preview and an intentional hold are different states. Recover only
  // an active camera that has stopped delivering new frames.
  final Runnable checkPreview=new Runnable(){
   public void run(){
-   if(camera==null||!active||paused)return;
+   if(!connected()||!active||paused)return;
    if(SystemClock.uptimeMillis()-lastFrameAt>=3000){
     boolean retry=restartAttempts++==0;
+    if(modern!=null)legacyOnly=true;
     release();
     if(retry)open();
     else{prompt();status("CAMERA","Preview stopped","Tap Camera to reconnect.");}
    }else ui.postDelayed(this,1000);
   }
  };
- public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){}
+ public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){if(modern!=null)modern.orient();}
  public boolean onSurfaceTextureDestroyed(SurfaceTexture s){release();return true;}
- void schedule(){ui.removeCallbacks(scan);if(active&&!paused&&camera!=null&&engine!=null)ui.postDelayed(scan,350);}
+ void schedule(){ui.removeCallbacks(scan);if(active&&!paused&&connected()&&engine!=null)ui.postDelayed(scan,350);}
  final Runnable scan=()->{
-  if(!ready||busy||touch.pinching||root.getWidth()==0){schedule();return;}
+  if(!ready||busy||touch.pinching||touch.pending||(modern!=null&&modern.settling())||root.getWidth()==0){schedule();return;}
   // Keep the exact preview that supplied the classifier crop. Never read the
   // camera again to display a result after inference has completed.
   if(previewBuffer==null||previewBuffer.getWidth()!=previewWidth||previewBuffer.getHeight()!=previewHeight)
@@ -233,11 +253,19 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    b=touch.visibleFrame(b);
    Bitmap reduced=Bitmap.createScaledBitmap(b,22,Math.max(1,22*b.getHeight()/b.getWidth()),true);
    panel.update(reduced);torchGlass.update(reduced);
-   int edge=Math.round(.78f*root.getWidth()*b.getWidth()/Math.max(1,view.getWidth()));
    ready=false;
-   analyze(Bitmap.createScaledBitmap(square(b,edge),224,224,true),b);
+   analyze(modelInput(b),b);
   }else schedule();
  };
+ int scanEdge(Bitmap b){
+  return Math.max(1,Math.round(.78f*root.getWidth()*b.getWidth()/Math.max(1,view.getWidth())));
+ }
+ Bitmap modelInput(Bitmap b){
+  Bitmap crop=square(b,scanEdge(b));
+  // Filter fine detail before reducing a high-resolution scan to model size.
+  if(crop.getWidth()>448)crop=Bitmap.createScaledBitmap(crop,448,448,true);
+  return Bitmap.createScaledBitmap(crop,224,224,true);
+ }
  Bitmap square(Bitmap b,int edge){
   int s=Math.min(edge,Math.min(b.getWidth(),b.getHeight()));
   return Bitmap.createBitmap(b,(b.getWidth()-s)/2,(b.getHeight()-s)/2,s,s);
@@ -260,7 +288,8 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   holdAfter=SystemClock.uptimeMillis()+1800;
   buttons.getChildAt(0).setVisibility(View.VISIBLE);
   buttons.getChildAt(1).setVisibility(View.VISIBLE);
-  paused=false;panel.update(null);serial++;still.setImageDrawable(null);still.setVisibility(View.GONE);light.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();askCamera();prompt();
+  paused=false;panel.update(null);serial++;still.setImageDrawable(null);still.setVisibility(View.GONE);light.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();askCamera();
+  if(modern==null)prompt();else{buttons.setVisibility(View.GONE);status("SCANNING","Hold steady","");}
  }
  void analyze(Bitmap b,Bitmap source){
   int ticket=serial;busy=true;

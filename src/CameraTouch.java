@@ -47,7 +47,7 @@ final class CameraTouch implements View.OnTouchListener {
   for(View v:new View[]{ring,badge}){v.animate().cancel();v.setVisibility(View.GONE);}
  }
  @Override public boolean onTouch(View v,MotionEvent e){
-  if(a.camera==null||a.paused)return false;
+  if(!a.connected()||a.paused)return false;
   // Measure from first contact so short pinches also work on high-density displays.
   if(e.getPointerCount()==2&&e.getActionMasked()!=MotionEvent.ACTION_POINTER_UP){
    float span=(float)Math.hypot(e.getX(1)-e.getX(0),e.getY(1)-e.getY(0));
@@ -57,7 +57,7 @@ final class CameraTouch implements View.OnTouchListener {
    }
    if(pinching||Math.abs(span-initialSpan)>slop){
     if(!pinching){restoreFocus();pinching=true;}
-    target=Math.max(100f,Math.min(600f,initialZoom*span/initialSpan));
+    target=Math.max(100f,Math.min(maxZoom()*100f,initialZoom*span/initialSpan));
     if(!pending){pending=true;a.view.postOnAnimation(apply);}
    }
   }else{initialSpan=0;pinching=false;}
@@ -74,19 +74,32 @@ final class CameraTouch implements View.OnTouchListener {
   v.animate().cancel();v.setAlpha(1);v.setVisibility(View.VISIBLE);
   v.animate().alpha(0).setStartDelay(hold).setDuration(210).withEndAction(()->v.setVisibility(View.GONE)).start();
  }
+ float maxZoom(){
+  if(a.modern!=null)return a.modern.maxZoom;
+  // Limit enlargement so the centre region still supplies the model's 224px input.
+  float width=a.previewWidth*(float)a.root.getWidth()/Math.max(1,a.view.getWidth());
+  return a.previewWidth==0?2f:Math.max(1f,Math.min(2f,.78f*width/224f));
+ }
+ void invalidateScan(){
+  a.serial++;a.last=-1;a.repeats=0;a.previousEligible=false;a.ready=false;
+  a.status("SCANNING","Hold steady","");
+ }
  void applyZoom(){
   pending=false;
-  if(a.camera==null||a.paused)return;
-  float next=Math.min(6,Math.max(1,target/100f));
+  if(!a.connected()||a.paused)return;
+  float next=Math.min(maxZoom(),Math.max(1,target/100f));
+  if(a.modern!=null){a.modern.zoom(next);return;}
   if(zoom!=next){
    zoom=next;
    // View scaling affects rendering, not TextureView.getBitmap().
    // Apply the corresponding source crop separately to every sampled frame.
    a.view.setScaleX(zoom);a.view.setScaleY(zoom);
-   a.serial++;a.last=-1;a.repeats=0;a.previousEligible=false;
-   a.status("SCANNING","Hold steady","");
+   invalidateScan();
   }
-  badge.setText(String.format(Locale.getDefault(),"%.1f×",zoom));
+  showZoom(zoom);
+ }
+ void showZoom(float applied){
+  badge.setText(String.format(Locale.getDefault(),"%.1f×",applied));
   briefly(badge,800);
  }
  Bitmap visibleFrame(Bitmap b){
@@ -106,8 +119,26 @@ final class CameraTouch implements View.OnTouchListener {
   GradientDrawable border=a.box(0x10000000,22);
   border.setStroke(a.dp(2),color);ring.setBackground(border);
  }
+ boolean focusReported;
+ void focusResult(boolean ok){
+  if(focusReported)return;
+  focusReported=true;outline(ok?a.mint:0xffffbf78);briefly(ring,550);
+ }
  void focus(float x,float y){
   restoreFocus();
+  focusReported=false;
+  if(a.modern!=null){
+   if(!a.modern.autoFocus){a.message("Tap focus unavailable");return;}
+   try{
+    boolean spot=a.modern.afRegions>0;
+    a.modern.focus(area(x,y,a.view.getWidth(),a.view.getHeight(),rotation,false));
+    focusing=true;
+    ring.setX(spot?x+a.view.getLeft()-a.dp(32):(a.root.getWidth()-a.dp(64))/2f);
+    ring.setY(spot?y+a.view.getTop()-a.dp(32):(a.root.getHeight()-a.dp(64))/2f);
+    outline(Color.WHITE);briefly(ring,2400);a.ui.postDelayed(restore,3200);
+   }catch(Exception e){a.message("Camera could not focus");}
+   return;
+  }
   Camera c=a.camera;
   try{
    Camera.Parameters p=c.getParameters();
@@ -138,10 +169,11 @@ final class CameraTouch implements View.OnTouchListener {
   focusing=false;token++;a.ui.removeCallbacks(restore);
   ring.animate().cancel();ring.setVisibility(View.GONE);
   try{
+   if(a.modern!=null){a.modern.restore();return;}
    a.camera.cancelAutoFocus();
    Camera.Parameters p=a.camera.getParameters();
    if(p.getMaxNumFocusAreas()>0)p.setFocusAreas(null);
    p.setFocusMode(originalMode);a.camera.setParameters(p);
-  }catch(RuntimeException ignored){}
+  }catch(Exception ignored){}
  }
 }

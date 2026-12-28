@@ -71,3 +71,9 @@ The specialist gave zero tooth suggestions on 2,847 other single-view embeddings
 - Among six additional museum images excluded from the index, the Java matcher named two Otodus megalodon correctly and withheld a specific label on four. This small check shares museum sources with the library. Expand to independent field specimens, different positions along the jaw, worn teeth, similar backgrounds and unknown genera.
 - Reported on a Galaxy S26 Ultra, the zoom indicator moved without an apparent change to the live view. Replaced camera-driver zoom with centred digital magnification. Check physical preview detail, focus position, torch and frame alignment after zooming on the device.
 - An intermittent frozen preview displayed “No clear match”. The exact device cause is unconfirmed. The app now sets the match card before holding, ignores stale live frames, and attempts to reopen an active preview when frame delivery stops. Manual holds and imported images remain still by design. Verify long sessions on hardware.
+
+### v0.11 · Zoom quality
+
+The v0.10 app enlarged a 720p preview up to 6×. On a 1080 × 2340 display, that left roughly 77 pixels across the guide at maximum zoom. The model expects 224. The new Camera2 path requests zoom before preview delivery and prefers a logical rear camera with a 1920 × 1080 stream. With those dimensions about 691 preview pixels span the guide at every zoom step. This is a sampling measurement, not a measure of optical sharpness. Lens switching, sensor cropping, interpolation, lighting and minimum focus distance depend on the phone.
+
+Test on a physical S26 Ultra at 1×, 2×, 3×, 5× and 6×. Check portrait orientation, focus and sharpness on a fixed subject, daylight versus indoor lighting, the delay before a new match and whether native lens switching works through the Android camera API. Keep this issue open until device feedback arrives.
