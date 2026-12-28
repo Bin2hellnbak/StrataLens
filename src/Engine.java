@@ -27,6 +27,7 @@ final class Engine {
    session=env.createSession(file.getPath(),opt);
   }
   matcher=new Matcher(c.getAssets().open("index.bin"));
+  matcher.taxa=new ToothIndex(c.getAssets().open("taxa.dat"));
   matcher.loadTeeth(c.getAssets().open("teeth.dat"));
   matcher.loadPairs(c.getAssets().open("pairs.dat"));
   matcher.loadCrystals(c.getAssets().open("selenite.dat"));

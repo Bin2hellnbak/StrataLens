@@ -8,7 +8,7 @@ Android 7 or later. Install v0.2 or later once to enable in-app updates. Keep yo
 
 ## Updates and privacy
 
-Opening the app fetches a small version file from GitHub Releases. GitHub and its file delivery service receive normal connection data such as an IP address. The updater sends no images, results or device identifiers. Tapping Wikipedia passes only the selected name or article URL to your browser or installed link handler. The browser may send normal connection information to Wikipedia. The camera, photo matching and field guide work offline. There are no scheduled jobs, services, ads or analytics.
+Opening the app fetches a small version file from GitHub Releases. GitHub and its file delivery service receive normal connection data such as an IP address. The updater sends no images, results or device identifiers. Tapping Source opens a UK Fossils or GBIF record in an external app. Tapping Wikipedia passes only the selected name or article URL to your browser or installed link handler. The browser may send normal connection information to Wikipedia. The camera, photo matching and field guide work offline. There are no scheduled jobs, services, ads or analytics.
 
 Tap the result panel and choose **Updates** to disable checks, check manually or change the default Wi-Fi restriction for downloads. A newer release shows its notes and offers **Update** or **Later**. From v0.4 you can approve mobile data once when Wi-Fi is unavailable. Remain in the app while downloading. Leaving the screen stops update work. Android may ask for permission to install apps from StrataLens and will confirm installation.
 
@@ -22,11 +22,15 @@ There are 265 additional MineralImage5K specimen crops and two field photos repr
 
 The comparison is conservative. In a leave-one-out check on the 265 museum examples, no other example cleared the full-pair similarity and separation thresholds. Expect many misses for unfamiliar specimens. The new comparison layer alone produced no suggestions on 200 unrelated image embeddings. This is a single-view check and does not test the entire camera pipeline.
 
+## Tooth comparisons
+
+A distinctive match may show a named genus or species under “Shark tooth · Similar to”. Tap **Compare teeth** to inspect the leading references, distinguishing features and source links. The percentage measures visual resemblance. The source label is a comparison, not confirmation of species or age. Names follow source records with some nomenclature and spelling updates. See [additional sources](assets/ToothSources.tsv) and [test limitations](UPGRADES.md).
+
 ## Camera
 
 Two consecutive eligible scans of the same match hold the full preview and the label. The scanner releases the camera and requests a single Android confirmation haptic. The frame stays in memory during review. Tap Resume to reopen the camera. Automatic holds pause for 1.8 seconds after resuming so you can reframe. Manual photo mode and uncertain results do not trigger a confirmation.
 
-Pinch on the live preview to zoom between the minimum and maximum ratios reported by the active camera. A temporary badge shows the zoom. This uses the existing Android camera driver and does not switch between separate physical cameras. The scanner continues to compare the centre of the visible preview. Tap to focus on a detail. On devices with autofocus but no selectable focus areas the ring appears at the centre. Mint indicates a successful autofocus response and amber indicates a missed lock. The previous focus mode returns after about three seconds.
+Pinch for 1×–6× digital zoom. The camera, scanner and held image use the same centred region. This magnifies pixels and does not switch physical lenses. The scanner continues to compare the centre of the visible preview. Tap to focus on a detail. On devices with autofocus but no selectable focus areas the ring appears at the centre. Mint indicates a successful autofocus response and amber indicates a missed lock. The previous focus mode returns after about three seconds.
 
 The preview extends behind both system bars. Swipe from an edge to show them temporarily. For a narrow crystal, hold it upright and center it in the guide. If the first view is inconclusive, the app checks a closer crop. For screen images, opening the original photo avoids reflections and display artifacts.
 

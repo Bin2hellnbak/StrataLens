@@ -15,8 +15,8 @@ final class CameraTouch implements View.OnTouchListener {
  final View ring;
  final TextView badge;
  final int slop;
- List<Integer> ratios;
- int rotation,index,token;
+ float zoom=1f;
+ int rotation,token;
  boolean mirror,tap,focusing,pending;
  float target,downX,downY;
  String originalMode;
@@ -34,20 +34,15 @@ final class CameraTouch implements View.OnTouchListener {
   badge.setBackground(a.box(0xb012202c,18));
   badge.setVisibility(View.GONE);
   a.add(badge,Gravity.TOP|Gravity.CENTER_HORIZONTAL,a.dp(76),a.dp(36),76);
-  a.view.setOnTouchListener(this);
+  a.guideView.setOnTouchListener(this);
  }
  void attach(int degrees,boolean front){
   rotation=degrees;mirror=front;
-  try{
-   Camera.Parameters p=a.camera.getParameters();
-   if(p.isZoomSupported()&&p.getMaxZoom()>0){
-    index=p.getZoom();
-    ratios=p.getZoomRatios().subList(0,p.getMaxZoom()+1);
-   }
-  }catch(RuntimeException ignored){ratios=null;}
+  target=100;zoom=1;
  }
  void detach(){
-  tap=focusing=pending=pinching=false;initialSpan=0;token++;ratios=null;
+  tap=focusing=pending=pinching=false;initialSpan=0;token++;zoom=1;target=100;
+  a.view.setScaleX(1);a.view.setScaleY(1);
   a.ui.removeCallbacks(restore);a.view.removeCallbacks(apply);
   for(View v:new View[]{ring,badge}){v.animate().cancel();v.setVisibility(View.GONE);}
  }
@@ -58,12 +53,11 @@ final class CameraTouch implements View.OnTouchListener {
    float span=(float)Math.hypot(e.getX(1)-e.getX(0),e.getY(1)-e.getY(0));
    if(initialSpan==0){
     initialSpan=Math.max(slop,span);
-    if(ratios!=null)initialZoom=pending?target:ratios.get(index);
-    else a.message("Zoom unavailable on this camera");
+    initialZoom=target;
    }
-   if(ratios!=null&&(pinching||Math.abs(span-initialSpan)>slop)){
+   if(pinching||Math.abs(span-initialSpan)>slop){
     if(!pinching){restoreFocus();pinching=true;}
-    target=Math.max(ratios.get(0),Math.min(ratios.get(ratios.size()-1),initialZoom*span/initialSpan));
+    target=Math.max(100f,Math.min(600f,initialZoom*span/initialSpan));
     if(!pending){pending=true;a.view.postOnAnimation(apply);}
    }
   }else{initialSpan=0;pinching=false;}
@@ -72,14 +66,9 @@ final class CameraTouch implements View.OnTouchListener {
   if(e.getPointerCount()>1||action==MotionEvent.ACTION_CANCEL||
      Math.hypot(e.getX()-downX,e.getY()-downY)>slop)tap=false;
   if(action==MotionEvent.ACTION_UP&&tap&&e.getEventTime()-e.getDownTime()<ViewConfiguration.getLongPressTimeout()){
-   focus(e.getX(),e.getY());
+   focus(e.getX()-a.view.getLeft(),e.getY()-a.view.getTop());
   }
   return true;
- }
- static int nearest(List<Integer> ratios,float value){
-  int i=0;
-  while(i+1<ratios.size()&&value>(ratios.get(i)+ratios.get(i+1))*.5f)i++;
-  return i;
  }
  void briefly(View v,int hold){
   v.animate().cancel();v.setAlpha(1);v.setVisibility(View.VISIBLE);
@@ -87,22 +76,25 @@ final class CameraTouch implements View.OnTouchListener {
  }
  void applyZoom(){
   pending=false;
-  if(a.camera==null||ratios==null)return;
-  int next=nearest(ratios,target);
-  try{
-   if(index!=next){
-    Camera.Parameters p=a.camera.getParameters();
-    p.setZoom(next);a.camera.setParameters(p);index=next;
-    // Wait for the new preview before accepting another scanner result.
-    a.ready=false;a.serial++;a.last=-1;a.repeats=0;
-    a.status("SCANNING","Hold steady","");
-   }
-   badge.setText(String.format(Locale.getDefault(),"%.1f×",ratios.get(index)/100f));
-   briefly(badge,800);
-  }catch(RuntimeException e){ratios=null;a.message("Camera could not change zoom");}
+  if(a.camera==null||a.paused)return;
+  float next=Math.min(6,Math.max(1,target/100f));
+  if(zoom!=next){
+   zoom=next;
+   // View scaling affects rendering, not TextureView.getBitmap().
+   // Apply the corresponding source crop separately to every sampled frame.
+   a.view.setScaleX(zoom);a.view.setScaleY(zoom);
+   a.serial++;a.last=-1;a.repeats=0;a.previousEligible=false;
+   a.status("SCANNING","Hold steady","");
+  }
+  badge.setText(String.format(Locale.getDefault(),"%.1f×",zoom));
+  briefly(badge,800);
  }
- // Touch coordinates belong to the entire centred TextureView, including its
- // cropped margins. Camera1 areas are relative to the already zoomed image.
+ Bitmap visibleFrame(Bitmap b){
+  if(zoom==1f)return b;
+  int w=Math.max(1,Math.round(b.getWidth()/zoom)),h=Math.max(1,Math.round(b.getHeight()/zoom));
+  return Bitmap.createBitmap(b,(b.getWidth()-w)/2,(b.getHeight()-h)/2,w,h);
+ }
+ float sensor(float point,int size){return size*.5f+(point-size*.5f)/zoom;}
  static Rect area(float x,float y,int w,int h,int rotation,boolean mirror){
   int u=Math.round(2000*x/w-1000),v=Math.round(2000*y/h-1000);
   for(int i=0;i<rotation;i+=90){int t=u;u=v;v=-t;}
@@ -127,7 +119,7 @@ final class CameraTouch implements View.OnTouchListener {
    p.setFocusMode("auto");
    boolean spot=p.getMaxNumFocusAreas()>0;
    if(spot){
-    Rect r=area(x,y,a.view.getWidth(),a.view.getHeight(),rotation,mirror);
+    Rect r=area(sensor(x,a.view.getWidth()),sensor(y,a.view.getHeight()),a.view.getWidth(),a.view.getHeight(),rotation,mirror);
     p.setFocusAreas(Collections.singletonList(new Camera.Area(r,1000)));
    }
    c.setParameters(p);

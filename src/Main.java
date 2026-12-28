@@ -20,6 +20,10 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  final ExecutorService worker=Executors.newSingleThreadExecutor();
  final int mint=0xff96f5db,soft=0xffc2cfda,ink=0xee0c1620;
  Updates updates; Glass panel,torchGlass; LinearLayout buttons,card; TextureView view; ImageView still; FrameLayout root; TextView state,name,hint,light,action,library;
+ View guideView;
+
+ long lastFrameAt;
+ int restartAttempts;
  CameraTouch touch;
  ResultCard resultCard;
  Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
@@ -100,7 +104,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    }
   };
   add(guide,Gravity.CENTER,-1,-1,0);
-  touch=new CameraTouch(this);
+  guideView=guide;touch=new CameraTouch(this);
   library=pill("◇  STRATALENS");library.setLetterSpacing(.09f);library.setTextColor(mint);
   library.setOnClickListener(v->catalog());library.setContentDescription("StrataLens reference library");
   add(library,Gravity.TOP|Gravity.LEFT,-2,-2,18);
@@ -115,7 +119,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   photo.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_LOCAL_ONLY,true);try{startActivityForResult(i,1);}catch(Exception e){message("No local photo picker available");}});
   buttons.addView(photo,new LinearLayout.LayoutParams(0,-2,1));buttons.addView(new Space(this),dp(10),1);
   action=pill("Hold");action.setTextColor(0xff081019);action.setBackground(box(mint,24));
-  action.setOnClickListener(v->{if(paused){resumeLive();}else if(camera==null){askCamera();}else if(ready){Bitmap b=view.getBitmap();if(b!=null)freeze(b,true);}guide.invalidate();});
+  action.setOnClickListener(v->{if(paused){resumeLive();}else if(camera==null){askCamera();}else if(ready){Bitmap b=view.getBitmap();if(b!=null)freeze(touch.visibleFrame(b),true);}guide.invalidate();});
   buttons.addView(action,new LinearLayout.LayoutParams(0,-2,1));card.addView(buttons);
   card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("StrataLens").setItems(
     new String[]{paused?"Resume camera":camera==null?"Allow camera":"Hold this frame","Open photo","Reference library","Field guide","Updates"},
@@ -179,7 +183,9 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    int rot=front?(360-(info.orientation+degrees)%360)%360:(info.orientation-degrees+360)%360;camera.setDisplayOrientation(rot);
    int w=rot%180==0?best.width:best.height,h=rot%180==0?best.height:best.width;
    previewWidth=w;previewHeight=h;fillPreview();
-   camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();touch.attach(rot,front);prompt();schedule();
+   camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();touch.attach(rot,front);
+   lastFrameAt=SystemClock.uptimeMillis();ui.postDelayed(checkPreview,3000);
+   prompt();schedule();
   }catch(Exception e){release();prompt();android.util.Log.w("StrataLens","Preview",e);}
  }
  void flash(){
@@ -190,14 +196,29 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   }catch(Exception e){message("Light unavailable");}
  }
  void release(){
-  touch.detach();
+  ui.removeCallbacks(checkPreview);touch.detach();
   ui.removeCallbacks(scan);ready=false;last=-1;repeats=0;
   if(!paused)serial++;
   if(camera!=null){try{camera.stopPreview();}catch(Exception ignored){}camera.release();camera=null;}
   torch=false;torchGlass.setLit(false);torchGlass.update(null);if(!paused)panel.update(null);
  }
  public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){open();}
- public void onSurfaceTextureUpdated(SurfaceTexture s){ready=true;}
+ public void onSurfaceTextureUpdated(SurfaceTexture s){
+  if(camera!=null&&active&&!paused){ready=true;lastFrameAt=SystemClock.uptimeMillis();restartAttempts=0;}
+ }
+ // A stalled preview and an intentional hold are different states. Recover only
+ // an active camera that has stopped delivering new frames.
+ final Runnable checkPreview=new Runnable(){
+  public void run(){
+   if(camera==null||!active||paused)return;
+   if(SystemClock.uptimeMillis()-lastFrameAt>=3000){
+    boolean retry=restartAttempts++==0;
+    release();
+    if(retry)open();
+    else{prompt();status("CAMERA","Preview stopped","Tap Camera to reconnect.");}
+   }else ui.postDelayed(this,1000);
+  }
+ };
  public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){}
  public boolean onSurfaceTextureDestroyed(SurfaceTexture s){release();return true;}
  void schedule(){ui.removeCallbacks(scan);if(active&&!paused&&camera!=null&&engine!=null)ui.postDelayed(scan,350);}
@@ -209,6 +230,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    previewBuffer=Bitmap.createBitmap(previewWidth,previewHeight,Bitmap.Config.ARGB_8888);
   Bitmap b=view.getBitmap(previewBuffer);
   if(b!=null){
+   b=touch.visibleFrame(b);
    Bitmap reduced=Bitmap.createScaledBitmap(b,22,Math.max(1,22*b.getHeight()/b.getWidth()),true);
    panel.update(reduced);torchGlass.update(reduced);
    int edge=Math.round(.78f*root.getWidth()*b.getWidth()/Math.max(1,view.getWidth()));
@@ -229,7 +251,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   panel.update(Bitmap.createScaledBitmap(image,18,18,true));still.setImageBitmap(image);still.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();
  }
  void freeze(Bitmap b,boolean fromCamera){
-  Bitmap image=fromCamera?square(b,Math.round(root.getWidth()*.78f)):b;
+  Bitmap image=fromCamera?square(b,Math.round(root.getWidth()*.78f*b.getWidth()/Math.max(1,view.getWidth()))):b;
   displayFrame(image,false);
   status("OFFLINE","Comparing…","Looking for similar references.");
   analyze(image,null);
@@ -254,22 +276,24 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   card.performHapticFeedback(Build.VERSION.SDK_INT>=30?HapticFeedbackConstants.CONFIRM:HapticFeedbackConstants.VIRTUAL_KEY);
  }
  void show(Matcher.Match m,Bitmap source){
-  if(m==null||(m.pair<0&&!m.tooth&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
+  if(source!=null&&(paused||!active))return;
+  if(m==null||(m.pair<0&&!m.tooth&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;previousEligible=false;status(paused?"STILL IMAGE":"SCANNING","No clear match","Try soft light and a plain background.");return;}
   int k=m.pair>=0?engine.matcher.names.length+m.pair:m.top[0];repeats=k==last&&java.util.Objects.equals(lastComparison,m.comparison)?repeats+1:1;last=k;lastComparison=m.comparison;
   boolean eligible=m.pair>=0||(m.strong()&&engine.matcher.counts[k]>=5);
   boolean stable=eligible&&previousEligible&&repeats>=2;
   previousEligible=eligible;
-  if(!paused&&source!=null&&stable&&active&&!touch.pinching&&!touch.pending&&SystemClock.uptimeMillis()>=holdAfter){
-   displayFrame(source,true);
-   confirmMatch();
-  }
+  boolean lock=!paused&&source!=null&&stable&&active&&!touch.pinching&&!touch.pending&&SystemClock.uptimeMillis()>=holdAfter;
   if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
   String[] n=engine.matcher.names;
   if(m.pair>=0)resultCard.show(m.comparison,m,true,false);
-  else if(m.tooth)resultCard.show("Shark tooth",m,eligible,true);
+  else if(m.tooth)resultCard.show(m.comparison==null?"Shark tooth":m.comparison,m,eligible,true);
   else if(eligible||m.crystal||m.supportingPhotos>=6)
    resultCard.show(n[k].replace("Fossil · ",""),m,eligible,n[k].startsWith("Fossil · "));
-  else status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);
+  else {status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);return;}
+  if(lock&&resultCard.current!=null){
+   displayFrame(source,true);
+   confirmMatch();
+  }
  }
  @Override protected void onActivityResult(int req,int result,Intent data){
   super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;

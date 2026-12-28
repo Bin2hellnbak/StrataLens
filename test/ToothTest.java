@@ -5,6 +5,7 @@ import java.io.*;
 public class ToothTest {
  public static void main(String[] args)throws IOException{
   Matcher m=new Matcher(new FileInputStream("assets/index.bin"));
+  m.taxa=new ToothIndex(new FileInputStream("assets/taxa.dat"));
   m.loadTeeth(new FileInputStream("assets/teeth.dat"));
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));

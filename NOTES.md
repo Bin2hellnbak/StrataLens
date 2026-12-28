@@ -1,1 +1,1 @@
-Improves shark tooth recognition using cropped museum specimens. Rejects weak selenite suggestions and protects whole-object evidence when analysing narrow details. Tooth comparisons show visual similarity, not species or age.
+Adds named shark tooth comparisons and source records. Uses matching digital zoom for preview and scanning. Protects held results from stale frames and reconnects a stalled camera. Tooth percentages show visual similarity, not species certainty.

@@ -10,6 +10,7 @@ final class Matcher {
  static final int D=768;
  private float[] crystalWeights,crystalRefs;
  private int selenite=-1,shark=-1;
+ ToothIndex taxa;
  private float[] toothWeights,toothRefs;
  void loadTeeth(InputStream in)throws IOException{
   try(DataInputStream d=new DataInputStream(new BufferedInputStream(in))){
@@ -22,7 +23,11 @@ final class Matcher {
  }
  private void tooth(float[] x,Match m){
   float affinity=dot(x,toothWeights,0);
-  if(affinity<.22f)return;
+  if(affinity<.10f)return;
+  ToothIndex.Candidate[] choices=taxa==null?null:taxa.nearest(x);
+  String specific=ToothIndex.suggestion(choices);
+  boolean close=specific!=null&&choices[0].similarity>=.92f;
+  if(!close&&affinity<.22f)return;
   // Group three views per specimen, then require three distinct neighbours.
   float first=0,second=0,third=0;
   for(int j=0;j<toothRefs.length;j+=3*D){
@@ -31,9 +36,11 @@ final class Matcher {
    else if(v>second){third=second;second=v;}
    else third=Math.max(v,third);
   }
-  if(third<.32f||first<.37f)return;
-  m.tooth=true;m.top[0]=shark;m.referenceSimilarity=first;
-  m.tentative=affinity<.30f||third<.37f;
+  if(!close&&(third<.32f||first<.37f))return;
+  m.choices=choices;
+  m.comparison=specific;
+  m.tooth=true;m.top[0]=shark;m.referenceSimilarity=specific==null?first:choices[0].similarity;
+  m.tentative=!close&&(affinity<.30f||third<.37f);
  }
  int extra,additional;
  String[] associations=new String[0];
@@ -112,6 +119,7 @@ final class Matcher {
   float referenceSimilarity;
   int pair=-1;
   String comparison;
+  ToothIndex.Candidate[] choices;
   boolean crystal,tooth;
   float gypsumEvidence;
   boolean tentative;

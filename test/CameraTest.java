@@ -36,11 +36,16 @@ public class CameraTest {
   m.supportingPhotos=0;
   m.margin=.2f;
   a.show(m,first);assertFalse(a.paused);
-  a.show(null,first);a.show(m,first);assertFalse(a.paused);
+  a.show(null,first);a.show(null,second);
+  assertFalse(a.paused);assertEquals(View.GONE,a.still.getVisibility());
+  assertEquals("No clear match",a.name.getText().toString());
+  a.show(m,first);assertFalse(a.paused);
   assertNotEquals(HapticFeedbackConstants.CONFIRM,Shadows.shadowOf(a.card).lastHapticFeedbackPerformed());
   a.previewBuffer=second;
   a.show(m,second);
   assertTrue(a.paused);assertNull(a.previewBuffer);
+  a.show(null,first); // Late live frame must never erase a held result.
+  assertFalse("No clear match".equals(a.name.getText().toString()));
   assertSame(second,((android.graphics.drawable.BitmapDrawable)a.still.getDrawable()).getBitmap());
   assertEquals(HapticFeedbackConstants.CONFIRM,Shadows.shadowOf(a.card).lastHapticFeedbackPerformed());
   assertEquals(a.engine.matcher.names[k].replace("Fossil · ",""),a.name.getText().toString());
@@ -81,14 +86,10 @@ public class CameraTest {
    points[i]=new MotionEvent.PointerCoords();points[i].x=675+(i-.5f)*span;points[i].y=1000;points[i].pressure=1;
   }
   MotionEvent e=MotionEvent.obtain(100,time,action,span==0?1:2,ids,points,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
-  a.view.dispatchTouchEvent(e);e.recycle();
+  a.guideView.dispatchTouchEvent(e);e.recycle();
   Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(25));
  }
  @Test public void zoomAndFocusCoordinates(){
-  java.util.List<Integer> steps=java.util.Arrays.asList(100,113,140,200,400);
-  assertEquals(0,CameraTouch.nearest(steps,33));
-  assertEquals(4,CameraTouch.nearest(steps,560));
-  assertEquals(2,CameraTouch.nearest(steps,132));
   for(int degrees:new int[]{0,90,180,270}){
    assertEquals(new Rect(-100,-100,100,100),CameraTouch.area(675,1200,1350,2400,degrees,false));
    assertTrue(new Rect(-1000,-1000,1000,1000).contains(CameraTouch.area(0,2400,1350,2400,degrees,false)));
@@ -110,13 +111,22 @@ public class CameraTest {
   p.set("zoom-supported","true");p.set("zoom-ratios","100,150,200,300");p.set("max-zoom",3);p.setZoom(0);
   a.camera.setParameters(p);
   CameraTouch t=a.touch;t.attach(90,false);
-  assertNotNull(t.ratios);
+  Bitmap raw=Bitmap.createBitmap(400,800,Bitmap.Config.ARGB_8888);
+  raw.eraseColor(Color.RED);
+  new Canvas(raw).drawRect(100,200,300,600,new Paint());
+  assertSame(raw,t.visibleFrame(raw));
   t.target=200;t.applyZoom();
-  assertEquals(2,a.camera.getParameters().getZoom());
+  assertEquals(2f,a.view.getScaleX(),.001f);
+  assertEquals(2f,a.view.getScaleY(),.001f);
+  Bitmap crop=t.visibleFrame(raw);
+  assertEquals(200,crop.getWidth());assertEquals(400,crop.getHeight());
+  assertEquals(Color.BLACK,crop.getPixel(0,0));
+  assertEquals(Color.BLACK,crop.getPixel(199,399));
+  assertEquals(405f,t.sensor(135,1350),.01f);
   t.target=100;t.applyZoom();
-  assertEquals(0,a.camera.getParameters().getZoom());
-  a.view.dispatchTouchEvent(MotionEvent.obtain(1,1,MotionEvent.ACTION_DOWN,135,600,0));
-  a.view.dispatchTouchEvent(MotionEvent.obtain(1,80,MotionEvent.ACTION_UP,135,600,0));
+  assertEquals(1f,a.view.getScaleX(),.001f);assertEquals(Color.RED,t.visibleFrame(raw).getPixel(0,0));
+  a.guideView.dispatchTouchEvent(MotionEvent.obtain(1,1,MotionEvent.ACTION_DOWN,0,600,0));
+  a.guideView.dispatchTouchEvent(MotionEvent.obtain(1,80,MotionEvent.ACTION_UP,0,600,0));
   assertTrue(t.focusing);
   assertEquals("auto",a.camera.getParameters().getFocusMode());
   assertEquals(new Rect(-600,700,-400,900),a.camera.getParameters().getFocusAreas().get(0).rect);
@@ -128,14 +138,18 @@ public class CameraTest {
   fingers(a,MotionEvent.ACTION_POINTER_DOWN|256,125,450);
   fingers(a,MotionEvent.ACTION_MOVE,150,460);
   fingers(a,MotionEvent.ACTION_MOVE,175,900);
-  assertEquals(2,a.camera.getParameters().getZoom());
+  assertEquals(2f,a.view.getScaleX(),.001f);
   fingers(a,MotionEvent.ACTION_MOVE,200,450);
   fingers(a,MotionEvent.ACTION_POINTER_UP|256,225,450);
   fingers(a,MotionEvent.ACTION_UP,250,0);
-  assertEquals(0,a.camera.getParameters().getZoom());
+  assertEquals(1f,a.view.getScaleX(),.001f);assertEquals(Color.RED,t.visibleFrame(raw).getPixel(0,0));
   assertFalse(t.focusing);
+  a.lastFrameAt=SystemClock.uptimeMillis()-4000;
+  a.restartAttempts=1;a.checkPreview.run();
+  assertNull(a.camera);assertFalse(a.paused);
+  assertEquals("Preview stopped",a.name.getText().toString());
   controller.pause().stop().destroy();
-  assertNull(t.ratios);
+  assertEquals(1f,t.zoom,.001f);
  }
  @Test public void fullscreenAndRecognition()throws Exception{
   RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
@@ -164,13 +178,16 @@ public class CameraTest {
     String label=a.name.getText().toString();
     System.out.println(path+" => "+label+" "+r.strong()+" "+r.referenceSimilarity);
     assertFalse(label.contains("Selenite"));
-    if(label.equals("Shark tooth"))found++;
+    if(r!=null&&r.tooth)found++;
     if(path.getName().equals("nik_1252.jpg")){
-     assertEquals("Shark tooth",label);
+     assertEquals("Otodus",label);
+     assertEquals(View.VISIBLE,a.resultCard.compare.getVisibility());
+     assertTrue(r.choices[0].url.endsWith("/warden-point/"));
+     assertEquals("https://en.wikipedia.org/wiki/Otodus",ResultCard.article(label).toString());
      assertTrue(r.strong());
      Bitmap close=a.square(b,Math.round(b.getWidth()*.48f));
      a.show(a.engine.scan(Bitmap.createScaledBitmap(close,224,224,true)));
-     assertEquals("Shark tooth",a.name.getText().toString());
+     assertEquals("Otodus",a.name.getText().toString());
     }
    }
    System.out.println("Teeth identified "+found);

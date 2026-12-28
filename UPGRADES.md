@@ -64,3 +64,10 @@ The tooth classifier compares against 23 museum specimens with three views each.
 The [reported source photograph](https://ukfossils.co.uk/wp-content/uploads/2015/12/nik_1252.jpg) and a centred square crop both returned Shark tooth in Android photo tests. The guide captions the specimen Otodus. These photographs are excluded from the index. Warden Point informed tuning. Herne Bay was checked separately and shares a publisher and similar photographic setup. Photos can show different views of the same tooth.
 
 The specialist gave zero tooth suggestions on 2,847 other single-view embeddings including unrelated controls. These data informed tuning. Test real camera sequences with glare, partial roots, worn teeth, belemnites, shells, pointed quartz, gypsum and ray teeth. The exact phone capture remains untested.
+
+### v0.10 · Named comparisons and camera fixes
+
+- Added 54 named tooth references across 24 labels, including genera and species. This includes 21 UK Fossils photos used in the v0.9 test. They are reference checks from v0.10 onwards. The source for nik_1252.jpg identifies Otodus only. Keep this at genus level.
+- Among six additional museum images excluded from the index, the Java matcher named two Otodus megalodon correctly and withheld a specific label on four. This small check shares museum sources with the library. Expand to independent field specimens, different positions along the jaw, worn teeth, similar backgrounds and unknown genera.
+- Reported on a Galaxy S26 Ultra, the zoom indicator moved without an apparent change to the live view. Replaced camera-driver zoom with centred digital magnification. Check physical preview detail, focus position, torch and frame alignment after zooming on the device.
+- An intermittent frozen preview displayed “No clear match”. The exact device cause is unconfirmed. The app now sets the match card before holding, ignores stale live frames, and attempts to reopen an active preview when frame delivery stops. Manual holds and imported images remain still by design. Verify long sessions on hardware.
