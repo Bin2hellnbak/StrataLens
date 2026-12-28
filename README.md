@@ -39,7 +39,7 @@ The selenite classifier uses 69 additional gypsum specimens with multiple input 
 
 ## Identification limits
 
-The reference index covers 11,364 examples and 1,051 base labels including 14 fossil groups. Many mineral labels have only a few examples. In the version 0.2 benchmark on 2,477 held-out images, 483 cleared the possible-match threshold and 474 of those had the correct label. The rest were uncertain or unclear. These internal results do not establish beach accuracy, species, composition or authenticity. Some archive names are translated.
+The v0.14 library lists 12,601 examples, with 1,051 base labels including 14 fossil groups and 10 additional coastal fossil categories. The dedicated tooth index is separate. Many mineral labels have only a few examples. In the version 0.2 benchmark on 2,477 held-out images, 483 cleared the possible-match threshold and 474 of those had the correct label. The rest were uncertain or unclear. These internal results do not establish beach accuracy, species, composition or authenticity. Some archive names are translated.
 
 Personal, noncommercial use. See [credits](assets/Credits.txt) and [collection attribution](assets/Fossils.tsv).
 

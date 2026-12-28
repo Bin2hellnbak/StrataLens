@@ -147,6 +147,61 @@ final class Matcher {
  static float dot(float[] a,float[] b,int off) {
   float sum=0;for(int j=0;j<D;j++)sum+=a[j]*b[j+off];return sum;
  }
+ private float[] expandedWeights,centroids,expandedRefs;
+ int[] extraLabels=new int[0],extraCounts;
+ private static float[] unpack(DataInputStream data,int n)throws IOException {
+  byte[] bytes=new byte[n];data.readFully(bytes);
+  float[] v=new float[n];
+  for(int i=0;i<n;i++)v[i]=bytes[i]/512f;
+  return v;
+ }
+ void loadMinerals(InputStream in)throws IOException{
+  try(DataInputStream data=new DataInputStream(new BufferedInputStream(in))){
+   int n=data.readInt(),count=data.readInt();
+   if(n!=names.length||count<1||count>20000)throw new IOException("Mineral index mismatch");
+   expandedWeights=unpack(data,n*D);centroids=unpack(data,n*D);
+   extraCounts=new int[n];extraLabels=new int[count];
+   for(int i=0;i<count;i++){
+    int k=data.readInt();
+    if(k<0||k>=n)throw new IOException("Unknown mineral index");
+    extraCounts[k]++;extraLabels[i]=k;
+   }
+   expandedRefs=unpack(data,count*D);
+  }
+ }
+ // Only supplement an unanswered scan. Preserve the original score and hold decision.
+ private static void vote(float similarity,int k,float[] distances,int[] neighbors){
+  if(similarity<=distances[9])return;
+  int pos=9;
+  while(pos>0&&similarity>distances[pos-1]){
+   distances[pos]=distances[pos-1];neighbors[pos]=neighbors[pos-1];pos--;
+  }
+  distances[pos]=similarity;neighbors[pos]=k;
+ }
+ private void mineralHint(float[] x,float[] nearest,Match m,float[] distances,int[] neighbors){
+  int k=m.top[0];
+  if(expandedRefs==null||names[k].startsWith("Fossil")||counts[k]+extraCounts[k]<4)return;
+  // Agate had repeated false positives on other banded stones. Selenite
+  // already has a dedicated classifier with separate fossil checks.
+  if(k==selenite||names[k].equals("Agate"))return;
+  float weight=dot(x,expandedWeights,k*D);
+  if(weight<.18f)return;
+  for(int i=0;i<extraLabels.length;i++){
+   int l=extraLabels[i];
+   float value=dot(x,expandedRefs,i*D);
+   nearest[l]=Math.max(nearest[l],value);
+   vote(value,l,distances,neighbors);
+  }
+  int support=0;
+  for(int id:neighbors)if(id==k)support++;
+  if(support<4||nearest[k]<.48f)return;
+  float score=.35f*nearest[k]+.45f*weight+.20f*dot(x,centroids,k*D);
+  for(int i=0;i<names.length;i++)if(i!=k){
+   float other=dot(x,expandedWeights,i*D);
+   if(weight-other<.05f||score-(.35f*nearest[i]+.45f*other+.20f*dot(x,centroids,i*D))<.080f)return;
+  }
+  m.consensus=true;m.expanded=true;m.referenceSimilarity=nearest[k];
+ }
  static class Match {
   int[] top={-1,-1,-1};
   float similarity,margin,score;
@@ -154,7 +209,7 @@ final class Matcher {
   int pair=-1;
   String comparison;
   ToothIndex.Candidate[] choices;
-  boolean crystal,tooth,shore,consensus;
+  boolean crystal,tooth,shore,consensus,expanded;
   float gypsumEvidence;
   boolean tentative;
   int supportingPhotos;
@@ -175,12 +230,7 @@ final class Matcher {
    int k=labels[i];float similarity=dot(x,refs,i*D);
    sim[k]=Math.max(sim[k],similarity);
    pooled[k]+=Math.exp(40.0*similarity);
-   if(similarity<=distances[9])continue;
-   int pos=9;
-   while(pos>0&&similarity>distances[pos-1]){
-    distances[pos]=distances[pos-1];neighbors[pos]=neighbors[pos-1];pos--;
-   }
-   distances[pos]=similarity;neighbors[pos]=k;
+   vote(similarity,k,distances,neighbors);
   }
   Match result=new Match();int[] top=result.top;
   float[] scores=new float[names.length];
@@ -236,6 +286,8 @@ final class Matcher {
    }
    result.consensus=leader-other>=.075;
   }
+  if(!result.strong()&&!result.crystal&&!result.consensus&&result.supportingPhotos<6)
+   mineralHint(x,sim,result,distances,neighbors);
   return result;
  }
 }

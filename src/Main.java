@@ -304,9 +304,21 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  void confirmMatch(){
   card.performHapticFeedback(Build.VERSION.SDK_INT>=30?HapticFeedbackConstants.CONFIRM:HapticFeedbackConstants.VIRTUAL_KEY);
  }
+ // Keep archive keys stable for evaluation, but use English names in search and links.
+ static String displayName(String key){
+  switch(key){
+   case "Credit":return "Creedite";
+   case "Cancrinit":return "Cancrinite";
+   case "Nagiagit":return "Nagyágite";
+   case "Silvin":return "Sylvite";
+   case "Adular":return "Adularia";
+   case "Cornelian":return "Carnelian";
+   default:return key;
+  }
+ }
  void show(Matcher.Match m,Bitmap source){
   if(source!=null&&(paused||!active))return;
-  if(m==null||(m.pair<0&&!m.tooth&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;previousEligible=false;status(paused?"STILL IMAGE":"SCANNING","No clear match","Try soft light and a plain background.");return;}
+  if(m==null||(m.pair<0&&!m.expanded&&!m.tooth&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;previousEligible=false;status(paused?"STILL IMAGE":"SCANNING","No clear match","Try soft light and a plain background.");return;}
   int k=m.pair>=0?engine.matcher.names.length+m.pair:m.top[0];repeats=k==last&&java.util.Objects.equals(lastComparison,m.comparison)?repeats+1:1;last=k;lastComparison=m.comparison;
   boolean eligible=m.pair>=0||(m.strong()&&engine.matcher.counts[k]>=5);
   boolean stable=eligible&&previousEligible&&repeats>=2;
@@ -317,8 +329,8 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(m.pair>=0)resultCard.show(m.comparison,m,true,false);
   else if(m.tooth)resultCard.show(m.comparison==null?"Shark tooth":m.comparison,m,eligible,true);
   else if(eligible||m.crystal||m.consensus||m.supportingPhotos>=6)
-   resultCard.show(n[k].replace("Fossil · ",""),m,eligible,n[k].startsWith("Fossil · "));
-  else {status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);return;}
+   resultCard.show(displayName(n[k]).replace("Fossil · ",""),m,eligible,n[k].startsWith("Fossil · "));
+  else {status("UNCERTAIN","Try another angle","Similar · "+displayName(n[k])+", "+displayName(n[m.top[1]])+", "+displayName(n[m.top[2]]));return;}
   if(lock&&resultCard.current!=null){
    displayFrame(source,true);
    confirmMatch();
@@ -346,10 +358,10 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(engine==null){message("Loading references…");return;}
   Matcher m=engine.matcher;
   LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(22),dp(14),dp(22),0);
-  body.addView(label((m.names.length+m.shoreLabels.length)+" labels  ·  "+(m.associations.length-1)+" combinations  ·  "+(m.labels.length+m.extra+m.additional+m.shoreCount)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
+  body.addView(label((m.names.length+m.shoreLabels.length)+" labels  ·  "+(m.associations.length-1)+" combinations  ·  "+(m.labels.length+m.extra+m.additional+m.shoreCount+m.extraLabels.length)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
   EditText search=new EditText(this);search.setHint("Find a label");search.setSingleLine();body.addView(search);
   ListView list=new ListView(this);ArrayList<String> rows=new ArrayList<>();
-  for(int i=0;i<m.names.length;i++)rows.add((m.names[i].equals("Barite")?"Baryte / Barite":m.names[i])+"  ·  "+m.counts[i]);
+  for(int i=0;i<m.names.length;i++)rows.add((m.names[i].equals("Barite")?"Baryte / Barite":displayName(m.names[i]))+"  ·  "+(m.counts[i]+m.extraCounts[i]));
   for(String label:m.shoreLabels)rows.add(label+"  ·  coastal fossil");
   for(int i=0;i<m.associations.length;i++)rows.add(m.associations[i].replace("Baryte","Baryte / Barite")+"  ·  "+m.specimens[i]+" field or museum");
   ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,rows);list.setAdapter(adapter);body.addView(list,-1,Math.min(dp(310),root.getHeight()/3));

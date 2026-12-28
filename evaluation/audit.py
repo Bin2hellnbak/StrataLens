@@ -1,0 +1,41 @@
+"""Check the supplemental mineral records against the frozen replay manifests."""
+from pathlib import Path
+from struct import unpack
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+def records(path):
+    return [line.split("\t") for line in Path(path).read_text(encoding="utf8").splitlines()]
+
+def folders(rows):
+    result = {Path(path).parent for _, path in rows}
+    require(len(result) == len(rows), "Multiple images from one specimen folder")
+    return result
+
+training = records("assets/Minerals.tsv")
+reference_dirs = folders(training)
+seen = set()
+for name in ("museum", "validation", "fresh"):
+    test_dirs = folders(records(f"evaluation/{name}.tsv"))
+    require(not test_dirs & reference_dirs, f"Training specimen in {name}")
+    # The first two v0.13 manifests share two folders. Keep them intact for
+    # version comparisons but never count those as fresh specimens.
+    if name == "fresh":
+        require(not test_dirs & seen, "Reused evaluation specimen")
+    seen.update(test_dirs)
+
+with open("assets/index.bin", "rb") as f:
+    classes, _ = unpack(">ii", f.read(8))
+    names = [f.read(int.from_bytes(f.read(2), "big")).decode() for _ in range(classes)]
+
+with open("assets/minerals.dat", "rb") as f:
+    n, count = unpack(">ii", f.read(8))
+    require((classes, len(training)) == (n, count), "Mineral count mismatch")
+    f.seek(2 * n * 768, 1)
+    for name, path in training:
+        index, = unpack(">i", f.read(4))
+        require(0 <= index < n and names[index] == name, f"Wrong class for {path}")
+    require(len(f.read()) == count * 768, "Wrong feature block size")
+print(f"Checked {count} added mineral references against {len(seen)} evaluation folders")

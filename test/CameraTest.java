@@ -34,6 +34,12 @@ public class CameraTest {
   assertEquals(a.engine.matcher.names[k].replace("Fossil · ",""),a.name.getText().toString());
   assertEquals(88,a.resultCard.target);
   m.supportingPhotos=0;
+  m.consensus=true;m.expanded=true;m.referenceSimilarity=.73f;
+  a.show(m,first);a.show(m,second);
+  assertFalse(a.paused);
+  assertEquals("UNCERTAIN · VISUAL SIMILARITY",a.state.getText().toString());
+  assertEquals(73,a.resultCard.target);
+  m.consensus=false;m.expanded=false;
   m.margin=.2f;
   a.show(m,first);assertFalse(a.paused);
   a.show(null,first);a.show(null,second);
@@ -193,6 +199,8 @@ public class CameraTest {
    System.out.println("Teeth identified "+found);
   }
   assertEquals(38,a.engine.matcher.shoreCount);
+  assertEquals(1199,a.engine.matcher.extraLabels.length);
+  assertEquals("Creedite",Main.displayName("Credit"));
   String shore=System.getProperty("shore");
   if(shore!=null){
    String palm="Fossil palm fruit (Nypa)";

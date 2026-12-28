@@ -12,6 +12,7 @@ public final class Benchmark {
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   m.loadShore(new FileInputStream("assets/shore.dat"));
+  m.loadMinerals(new FileInputStream("assets/minerals.dat"));
   for(String path:argv){
    int broad=0,total=0,correct=0,wrong=0,hints=0,badHints=0,top=0;
    String manifest=path.replaceFirst("[.]bin[.]gz$",".tsv");

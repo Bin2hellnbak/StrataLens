@@ -2,6 +2,10 @@
 
 Record new reports here with the version, input type, expected result, observed result and how to reproduce it. Keep personal photos and device identifiers out of the public repository. Close recognition issues only after testing new specimens from separate sources.
 
+## v0.14 mineral checks
+
+On 1,999 additional museum photos, correct suggestions rose from 66 to 79. All 13 gains were tentative hints. Both versions returned 27 disagreements, including 22 eligible for automatic hold. Review those 22 against catalogue associations and alternate views before revising the hold policy. Continue testing with other institutions, ordinary phone photos and non-mineral controls. Investigate agate versus malachite and chalcedony before enabling extra agate hints. See the [full comparison](evaluation/README.md).
+
 ## v0.13 field reports
 
 The [Warden Point guide](http://www.discoveringfossils.co.uk/warden-point-isle-of-sheppey/) describes the reported specimen as pyritised Nipa fruit. Added 38 references across ten fossil groups. The source and crop now match. A further Nipa view still needs a crop. A phosphatic lobster burrow misidentified as Belemnite is now a reference and test case. Collect independent palm fruits, burrows, wood and concretions from other sites.

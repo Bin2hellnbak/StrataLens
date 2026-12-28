@@ -30,6 +30,7 @@ final class Engine {
   matcher.taxa=new ToothIndex(c.getAssets().open("taxa.dat"));
   matcher.loadTeeth(c.getAssets().open("teeth.dat"));
   matcher.loadShore(c.getAssets().open("shore.dat"));
+  matcher.loadMinerals(c.getAssets().open("minerals.dat"));
   matcher.loadPairs(c.getAssets().open("pairs.dat"));
   matcher.loadCrystals(c.getAssets().open("selenite.dat"));
  }

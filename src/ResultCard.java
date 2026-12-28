@@ -50,7 +50,7 @@ final class ResultCard {
   boolean visual=m.tooth||m.crystal||m.pair>=0;
   int value;
   if(m.consensus){
-   value=Math.round(m.similarity*100);
+   value=Math.round((m.expanded?m.referenceSimilarity:m.similarity)*100);
    details="Two rankings agree on this suggestion. The percentage measures visual similarity to the closest photo of this label. Try another angle.";
    visual=true;
   }else if(visual){

@@ -9,6 +9,7 @@ public class ToothTest {
   m.loadTeeth(new FileInputStream("assets/teeth.dat"));
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadShore(new FileInputStream("assets/shore.dat"));
+  m.loadMinerals(new FileInputStream("assets/minerals.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   int negatives=0,falseTeeth=0,sharks=0,gypsumErrors=0;
   for(String file:args)try(DataInputStream d=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))){

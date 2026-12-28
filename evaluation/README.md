@@ -25,3 +25,32 @@ Each gzipped record contains one big-endian int32 label index (-2 for fossil cra
 * The camera interface test accepts a local directory of original [Warden Point](http://www.discoveringfossils.co.uk/warden-point-isle-of-sheppey/) photos via the JVM property `shore`. It checks the named Nipa reference and burrows at two scales and rejects palm labels on other subjects. These are regression examples. The second Nipa view outside the index worked only cropped. Same-site photos may show the same specimen.
 
 For each next pass, verify original captions and catalogue data, quarantine duplicate specimens, tune on development data, then score a separate batch once. Log misses, false matches and broader labels separately. Retain difficult negatives and compare against the prior signed version before publishing.
+
+## v0.14 mineral expansion
+
+The new index uses 1,199 additional specimens across 273 existing labels from the same MineralImage5K source and licence. See [archive paths](../assets/Minerals.tsv). The test script needs Python 3 for the manifest audit and JDK 17 for the matcher. It checks class IDs, record counts and specimen folders. The two historical mineral batches share two folders, so treat them as regression data. Neither overlaps the new training folders.
+
+After excluding earlier selected specimen folders, the sampling pass shuffled sorted paths with seed 31991 and took one photo per folder, capped at 65 per label. The first 1,200 were candidates for the reference index. The next 2,000 were reserved for a new test after choosing thresholds. A cosine similarity screen at 0.96 removed likely overlaps. All new mineral vectors come from specimen-box crops. Shared lighting and photographers are still possible.
+
+The supplemental comparison stores signed 8-bit features scaled by 512. Using the original and supplemental vectors together, it fits normalised ridge weights (regularisation 2) and normalised class centroids. It combines the closest example, ridge score and centroid similarity with weights 0.35, 0.45 and 0.20. Only an unanswered mineral scan can get a new hint. The original top label must agree, at least four of the ten closest examples must support it and both the ridge and combined scores must clear margin checks. Agate was prone to false suggestions and is excluded from this fallback. Selenite keeps its specialist checks. Hints display similarity, cannot engage the automatic hold and do not affect strong results.
+
+| Regression batch | Correct suggestions before → after | Wrong before → after | Unanswered before → after |
+| --- | ---: | ---: | ---: |
+| Museum, 1,197 | 38 → 42 | 9 → 9 | 1150 → 1146 |
+| Validation, 596 | 23 → 27 | 6 → 6 | 567 → 563 |
+| Older mixed, 2,477 | 561 → 567 | 21 → 21 | 1895 → 1889 |
+| Green minerals, 185 | 4 → 4 | 0 → 0 | 181 → 181 |
+| Unrelated controls, 200 | 0 → 0 | 0 → 0 | 200 → 200 |
+
+The earlier candidate added six incorrect hints on the two historical mineral sets. Thresholds were revised using those results, so gains there cannot establish performance on new specimens. The original raw top ranking is unchanged. Broad coverage of unfamiliar minerals remains an open problem.
+
+### Fresh comparison before release
+
+Of 2,000 candidate photos, 1,999 across 404 archive labels remained after screening. Four records use the app spelling Selenite (gypsum) for the same Gypsum Selenite label ID. No test image or vector was used for fitting. The fresh batch is now a regression set. Future evaluations need another unused batch.
+
+| Release | Correct strong | Wrong strong | Correct hints | Wrong hints | No suggestion |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v0.13 | 53 | 22 | 13 | 5 | 1906 |
+| v0.14 | 53 | 22 | 26 | 5 | 1893 |
+
+Both versions ranked the exact archive label first 450 times. Of 106 suggestions from v0.14, 79 agreed with the archive. That is 74.5% among suggestions and just 4.0% of all photos. The 13 additional correct hints are encouraging, but this sample does not rule out added false suggestions in other collections. In particular the 22 strong mismatches warrant further work on automatic holds. Compound responses count as disagreements even when they contain the target mineral.
