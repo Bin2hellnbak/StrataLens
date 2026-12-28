@@ -1,0 +1,48 @@
+name: Android release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stratalens-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Android tools
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Check signing configuration
+        id: config
+        env:
+          SIGNING: ${{ secrets.STRATALENS_SIGNING }}
+        run: |
+          if [ -z "$SIGNING" ]; then
+            echo "::warning::Set STRATALENS_SIGNING to enable signed builds"
+            echo ready=false >> "$GITHUB_OUTPUT"
+          else
+            echo ready=true >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and sign
+        if: steps.config.outputs.ready == 'true'
+        env:
+          SIGNING: ${{ secrets.STRATALENS_SIGNING }}
+          BUILD_CODE: ${{ github.run_number }}
+        run: |
+          export CODE=$((BUILD_CODE + 2))
+          bash release.sh
+      - name: Publish stable release
+        if: steps.config.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python3 -c 'import json; print(json.load(open("out/update.json"))["tag"])')
+          gh release create "$tag" out/StrataLens.apk out/StrataLens.patch out/update.json --target "$GITHUB_SHA" --title "StrataLens $tag" --notes-file NOTES.md
