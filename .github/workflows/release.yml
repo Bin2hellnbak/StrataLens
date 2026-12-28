@@ -20,6 +20,19 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Publish already signed build when missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python3 -c 'import json; print(json.load(open("signed/update.json"))["tag"])')
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          curl -fsSL --retry 3 https://huggingface.co/Xenova/dinov2-small/resolve/main/onnx/model.onnx -o assets/dino.onnx
+          sha256sum -c model.sha256
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.21.0/onnxruntime-android-1.21.0.aar -o runtime.aar
+          echo "8b675e9680b8cc02dca706a5e3b4e35cc8506de5bdf206fdae68081cbd804414  runtime.aar" | sha256sum -c -
+          python3 restore.py runtime.aar
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/StrataLens.apk | grep -F 'certificate SHA-256 digest: cc943c894d3fa4074773cd7ee4ef57ff27e753d4a878aa37d2a739321b5b7b16'
+          gh release create "$tag" out/StrataLens.apk out/StrataLens.patch out/update.json --target "$GITHUB_SHA" --title "StrataLens $tag" --notes-file NOTES.md
       - name: Check signing configuration
         id: config
         env:
