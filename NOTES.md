@@ -1,1 +1,1 @@
-Adds offline comparisons for 22 mineral combinations, including baryte with calcite. Tap the result for a worldwide field guide. A similar reference is a clue, not proof of both minerals. Future updates allow a one-time mobile data choice.
+Pinch to zoom in or out on the live camera. Tap a detail to focus, then continuous focus resumes automatically on supported phones. Zoom and focus indicators fade away.

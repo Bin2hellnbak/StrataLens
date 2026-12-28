@@ -20,6 +20,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  final ExecutorService worker=Executors.newSingleThreadExecutor();
  final int mint=0xff96f5db,soft=0xffc2cfda,ink=0xee0c1620;
  Updates updates; Glass panel,torchGlass; LinearLayout buttons,card; TextureView view; ImageView still; FrameLayout root; TextView state,name,hint,light,action,library;
+ CameraTouch touch;
  Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
  String lastComparison;
  int serial,last=-1,repeats;
@@ -95,6 +96,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    }
   };
   add(guide,Gravity.CENTER,-1,-1,0);
+  touch=new CameraTouch(this);
   library=pill("◇  STRATALENS");library.setLetterSpacing(.09f);library.setTextColor(mint);
   library.setOnClickListener(v->catalog());library.setContentDescription("StrataLens reference library");
   add(library,Gravity.TOP|Gravity.LEFT,-2,-2,18);
@@ -169,10 +171,11 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    if(params.getSupportedFocusModes().contains("continuous-picture"))params.setFocusMode("continuous-picture");
    camera.setParameters(params);
    int degrees=getWindowManager().getDefaultDisplay().getRotation()*90;
-   int rot=(info.orientation-degrees+360)%360;camera.setDisplayOrientation(rot);
+   boolean front=info.facing==Camera.CameraInfo.CAMERA_FACING_FRONT;
+   int rot=front?(360-(info.orientation+degrees)%360)%360:(info.orientation-degrees+360)%360;camera.setDisplayOrientation(rot);
    int w=rot%180==0?best.width:best.height,h=rot%180==0?best.height:best.width;
    previewWidth=w;previewHeight=h;fillPreview();
-   camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();prompt();schedule();
+   camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();touch.attach(rot,front);prompt();schedule();
   }catch(Exception e){release();prompt();android.util.Log.w("StrataLens","Preview",e);}
  }
  void flash(){
@@ -183,6 +186,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   }catch(Exception e){message("Light unavailable");}
  }
  void release(){
+  touch.detach();
   ui.removeCallbacks(scan);ready=false;last=-1;repeats=0;
   if(!paused)serial++;
   if(camera!=null){try{camera.stopPreview();}catch(Exception ignored){}camera.release();camera=null;}

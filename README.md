@@ -22,6 +22,8 @@ The comparison is conservative. In a leave-one-out check on the 265 museum examp
 
 ## Camera
 
+Pinch on the live preview to zoom between the minimum and maximum ratios reported by the active camera. A temporary badge shows the zoom. This uses the existing Android camera driver and does not switch between separate physical cameras. The scanner continues to compare the centre of the visible preview. Tap to focus on a detail. On devices with autofocus but no selectable focus areas the ring appears at the centre. Mint indicates a successful autofocus response and amber indicates a missed lock. The previous focus mode returns after about three seconds.
+
 The preview extends behind both system bars. Swipe from an edge to show them temporarily. For a narrow crystal, hold it upright and center it in the guide. If the first view is inconclusive, the app checks a closer crop. For screen images, opening the original photo avoids reflections and display artifacts.
 
 The selenite classifier uses 69 additional gypsum specimens with multiple input orientations and backgrounds. In an internal Android photo-mode check it suggested selenite for 13 of 17 separate crystalline gypsum photos. Four remained uncertain. This set informed tuning and is too small to establish field accuracy. The suggestion cannot certify the variety or origin. See the [new source credits](assets/Selenite.txt).

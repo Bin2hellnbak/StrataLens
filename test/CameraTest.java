@@ -14,6 +14,70 @@ import java.io.*;
 @Config(sdk=34,qualifiers="w360dp-h780dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class CameraTest {
+ void fingers(Main a,int action,int time,float span){
+  MotionEvent.PointerProperties[] ids=new MotionEvent.PointerProperties[2];
+  MotionEvent.PointerCoords[] points=new MotionEvent.PointerCoords[2];
+  for(int i=0;i<2;i++){
+   ids[i]=new MotionEvent.PointerProperties();ids[i].id=i;ids[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+   points[i]=new MotionEvent.PointerCoords();points[i].x=675+(i-.5f)*span;points[i].y=1000;points[i].pressure=1;
+  }
+  MotionEvent e=MotionEvent.obtain(100,time,action,span==0?1:2,ids,points,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
+  a.view.dispatchTouchEvent(e);e.recycle();
+  Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(25));
+ }
+ @Test public void zoomAndFocusCoordinates(){
+  java.util.List<Integer> steps=java.util.Arrays.asList(100,113,140,200,400);
+  assertEquals(0,CameraTouch.nearest(steps,33));
+  assertEquals(4,CameraTouch.nearest(steps,560));
+  assertEquals(2,CameraTouch.nearest(steps,132));
+  for(int degrees:new int[]{0,90,180,270}){
+   assertEquals(new Rect(-100,-100,100,100),CameraTouch.area(675,1200,1350,2400,degrees,false));
+   assertTrue(new Rect(-1000,-1000,1000,1000).contains(CameraTouch.area(0,2400,1350,2400,degrees,false)));
+  }
+  assertEquals(new Rect(-600,700,-400,900),CameraTouch.area(135,600,1350,2400,90,false));
+  assertEquals(new Rect(400,-900,600,-700),CameraTouch.area(135,600,1350,2400,270,false));
+  assertEquals(new Rect(400,700,600,900),CameraTouch.area(135,600,1350,2400,90,true));
+ }
+ @SuppressWarnings("deprecation")
+ @Test public void cameraControls(){
+  RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
+  org.robolectric.android.controller.ActivityController<Main> controller=Robolectric.buildActivity(Main.class).setup();
+  Main a=controller.get();
+  a.view.layout(-135,0,1215,2400);
+  a.camera=android.hardware.Camera.open();
+  android.hardware.Camera.Parameters p=a.camera.getParameters();
+  p.set("focus-mode-values","continuous-picture,auto");
+  p.setFocusMode("continuous-picture");p.set("max-num-focus-areas",1);
+  p.set("zoom-supported","true");p.set("zoom-ratios","100,150,200,300");p.set("max-zoom",3);p.setZoom(0);
+  a.camera.setParameters(p);
+  CameraTouch t=a.touch;t.attach(90,false);
+  assertNotNull(t.ratios);
+  t.target=200;t.applyZoom();
+  assertEquals(2,a.camera.getParameters().getZoom());
+  t.target=100;t.applyZoom();
+  assertEquals(0,a.camera.getParameters().getZoom());
+  a.view.dispatchTouchEvent(MotionEvent.obtain(1,1,MotionEvent.ACTION_DOWN,135,600,0));
+  a.view.dispatchTouchEvent(MotionEvent.obtain(1,80,MotionEvent.ACTION_UP,135,600,0));
+  assertTrue(t.focusing);
+  assertEquals("auto",a.camera.getParameters().getFocusMode());
+  assertEquals(new Rect(-600,700,-400,900),a.camera.getParameters().getFocusAreas().get(0).rect);
+  Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(3300));
+  assertFalse(t.focusing);
+  assertEquals("continuous-picture",a.camera.getParameters().getFocusMode());
+  assertNull(a.camera.getParameters().getFocusAreas());
+  fingers(a,MotionEvent.ACTION_DOWN,100,0);
+  fingers(a,MotionEvent.ACTION_POINTER_DOWN|256,125,450);
+  fingers(a,MotionEvent.ACTION_MOVE,150,460);
+  fingers(a,MotionEvent.ACTION_MOVE,175,900);
+  assertEquals(2,a.camera.getParameters().getZoom());
+  fingers(a,MotionEvent.ACTION_MOVE,200,450);
+  fingers(a,MotionEvent.ACTION_POINTER_UP|256,225,450);
+  fingers(a,MotionEvent.ACTION_UP,250,0);
+  assertEquals(0,a.camera.getParameters().getZoom());
+  assertFalse(t.focusing);
+  controller.pause().stop().destroy();
+  assertNull(t.ratios);
+ }
  @Test public void fullscreenAndRecognition()throws Exception{
   RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
   org.robolectric.android.controller.ActivityController<Main> controller=Robolectric.buildActivity(Main.class).setup();
