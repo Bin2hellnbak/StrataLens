@@ -1,6 +1,7 @@
 # StrataLens
 
 
+[Repeatable recognition tests](evaluation/README.md) ·
 [Recognition benchmarks and improvement tracker](UPGRADES.md)
 [Download the latest signed Android APK](https://github.com/Bin2hellnbak/StrataLens/releases/latest/download/StrataLens.apk) · [Release notes](https://github.com/Bin2hellnbak/StrataLens/releases/latest)
 

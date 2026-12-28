@@ -14,6 +14,7 @@ public class TaxaTest {
   m.loadTeeth(new FileInputStream("assets/teeth.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
+  m.loadShore(new FileInputStream("assets/shore.dat"));
   try(DataInputStream d=new DataInputStream(new BufferedInputStream(new FileInputStream(args[0])))){
    while(d.available()>0){
     String expected=d.readUTF();

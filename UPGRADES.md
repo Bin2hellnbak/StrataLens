@@ -2,6 +2,12 @@
 
 Record new reports here with the version, input type, expected result, observed result and how to reproduce it. Keep personal photos and device identifiers out of the public repository. Close recognition issues only after testing new specimens from separate sources.
 
+## v0.13 field reports
+
+The [Warden Point guide](http://www.discoveringfossils.co.uk/warden-point-isle-of-sheppey/) describes the reported specimen as pyritised Nipa fruit. Added 38 references across ten fossil groups. The source and crop now match. A further Nipa view still needs a crop. A phosphatic lobster burrow misidentified as Belemnite is now a reference and test case. Collect independent palm fruits, burrows, wood and concretions from other sites.
+
+[Regression results](evaluation/README.md) cover 1,793 mineral photos and 55 crabs. Prioritise low mineral coverage and wrong strong suggestions. Test physical portrait preview, zoom and hold stability separately on Samsung hardware.
+
 ## Highest priority
 
 | Area | Evidence | Next check |

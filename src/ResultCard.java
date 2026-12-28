@@ -49,9 +49,13 @@ final class ResultCard {
   compare.setVisibility(choices==null?View.GONE:View.VISIBLE);
   boolean visual=m.tooth||m.crystal||m.pair>=0;
   int value;
-  if(visual){
+  if(m.consensus){
+   value=Math.round(m.similarity*100);
+   details="Two rankings agree on this suggestion. The percentage measures visual similarity to the closest photo of this label. Try another angle.";
+   visual=true;
+  }else if(visual){
    value=Math.max(0,Math.min(100,Math.round(m.referenceSimilarity*100)));
-   details=m.tooth?"Similarity to a shark tooth reference. A photo cannot establish species or fossil age.":"Visual similarity to a reference photo. This score cannot establish composition or confirm both minerals in a pair.";
+   details=m.shore?"Visual resemblance to a coastal fossil reference. The material and species need separate checks.":m.tooth?"Similarity to a shark tooth reference. A photo cannot establish species or fossil age.":"Visual similarity to a reference photo. This score cannot establish composition or confirm both minerals in a pair.";
   }else{
    // Test/Calibration.java groups. Pool sparse high-margin mineral bins.
    int correct,total;
@@ -110,6 +114,16 @@ final class ResultCard {
   String key=label.toLowerCase(Locale.ROOT);
   String title;
   switch(key){
+   case "fossil palm fruit (nypa)":title="Nypa fruticans";break;
+   case "fossil wood":title="Fossil wood";break;
+   case "fish vertebra":title="Vertebra";break;
+   case "fossil burrow":title="Trace fossil";break;
+   case "fossil crab":title="Crab";break;
+   case "fossil lobster":title="Lobster";break;
+   case "fossil gastropod":title="Gastropoda";break;
+   case "fossil brachiopod":title="Brachiopod";break;
+   case "nautiloid":title="Nautiloid";break;
+   case "shipworm tubes":title="Shipworm";break;
    case "baryte": case "barite":title="Baryte";break;
    case "selenite (gypsum)":title="Selenite (mineral)";break;
    case "ammonite":title="Ammonoidea";break;

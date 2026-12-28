@@ -1,1 +1,1 @@
-Fixes the sideways Camera2 preview in portrait. Keeps camera zoom and tap-to-focus. The preview, scanner and held image now share the upright framing.
+Adds 38 coastal fossil references including Nypa palm fruit, fossil wood and crabs. Checks mineral suggestions against a second ranking. New tentative suggestions never freeze the camera.

@@ -192,6 +192,26 @@ public class CameraTest {
    }
    System.out.println("Teeth identified "+found);
   }
+  assertEquals(38,a.engine.matcher.shoreCount);
+  String shore=System.getProperty("shore");
+  if(shore!=null){
+   String palm="Fossil palm fruit (Nypa)";
+   File original=new File(shore,"Isle-of-Sheppey-Nipa-fossil.jpg");
+   assertTrue(original.isFile());
+   for(File path:new File(shore).listFiles()){
+    if(!path.getName().endsWith(".jpg"))continue;
+    Bitmap frame=BitmapFactory.decodeFile(path.toString());
+    for(float scale:new float[]{1f,.65f}){
+     Bitmap input=scale==1f?frame:Bitmap.createScaledBitmap(a.square(frame,Math.round(frame.getWidth()*scale)),224,224,true);
+     a.paused=true;a.show(a.engine.scan(input));
+     String label=a.name.getText().toString();
+     System.out.println(path+" "+scale+" => "+label);
+     if(path.equals(original))assertEquals(palm,label);
+     if(path.getName().contains("burrow"))assertEquals("Fossil burrow",label);
+     if(!path.getName().toLowerCase(java.util.Locale.ROOT).contains("nipa"))assertNotEquals(palm,label);
+    }
+   }
+  }
   String field=System.getProperty("field.samples");
   if(field!=null){
    for(String id:new String[]{"DSCN0139b","DSCN0124b","DSCN0127b","DSCN0117b","dscn0141b"}){

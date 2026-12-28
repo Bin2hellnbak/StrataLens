@@ -42,7 +42,41 @@ final class Matcher {
   m.tooth=true;m.top[0]=shark;m.referenceSimilarity=specific==null?first:choices[0].similarity;
   m.tentative=!close&&(affinity<.30f||third<.37f);
  }
- int extra,additional;
+ int extra,additional,shoreCount;
+ String[] shoreLabels={};
+ private float[][] shoreViews;
+ void loadShore(InputStream in)throws IOException{
+  try(DataInputStream data=new DataInputStream(new BufferedInputStream(in))){
+   int count=data.readInt();
+   shoreLabels=new String[count];shoreViews=new float[count][];
+   for(int i=0;i<count;i++){
+    shoreLabels[i]=data.readUTF();shoreCount+=data.readInt();
+    shoreViews[i]=read(data,D*data.readInt());
+   }
+  }
+ }
+ private void coast(float[] x,float baseline,Match m){
+  int best=-1;float first=0,second=baseline;
+  for(int i=0;i<shoreLabels.length;i++){
+   float nearest=0;
+   for(int off=0;off<shoreViews[i].length;off+=D)
+    nearest=Math.max(nearest,dot(x,shoreViews[i],off));
+   if(nearest>first){second=Math.max(first,second);first=nearest;best=i;}
+   else second=Math.max(second,nearest);
+  }
+  if(best<0)return;
+  boolean close=first>=.80f&&first-second>=.025f;
+  boolean crab=shoreLabels[best].equals("Fossil crab")&&first>=.70f&&first-second>=.065f;
+  if(!close&&!crab)return;
+  m.pair=associations.length+best;
+  m.shore=true;m.comparison=shoreLabels[best];m.referenceSimilarity=first;
+ }
+ private boolean supportsComponent(String component,Match m){
+  for(int k:m.top)if(names[k].equalsIgnoreCase(component))return true;
+  // An independent single-mineral field reference can corroborate a pair.
+  for(String label:associations)if(label.equalsIgnoreCase(component))return true;
+  return false;
+ }
  String[] associations=new String[0];
  int[] specimens;
  private float[][] views;
@@ -75,7 +109,7 @@ final class Matcher {
   }else if(best>=.60f&&best>baseline+.02f&&second>.46f){
    // A weaker comparison can suggest only the component shared by two labels.
    for(String a:associations[index].split(" [+] "))for(String b:associations[runner].split(" [+] ")){
-    if(a.equalsIgnoreCase(b)){
+    if(a.equalsIgnoreCase(b)&&supportsComponent(a,result)){
      result.pair=index;
      result.comparison=Character.toUpperCase(a.charAt(0))+a.substring(1);
      return;
@@ -120,7 +154,7 @@ final class Matcher {
   int pair=-1;
   String comparison;
   ToothIndex.Candidate[] choices;
-  boolean crystal,tooth;
+  boolean crystal,tooth,shore,consensus;
   float gypsumEvidence;
   boolean tentative;
   int supportingPhotos;
@@ -134,11 +168,13 @@ final class Matcher {
    for(int j=offset;j<offset+384;j++)x[j]*=scale;
   }
   float[] sim=new float[names.length];Arrays.fill(sim,-2);
+  double[] pooled=new double[names.length];
   float[] distances=new float[10];Arrays.fill(distances,-2);
   int[] neighbors=new int[10];Arrays.fill(neighbors,-1);
   for(int i=0;i<labels.length;i++){
    int k=labels[i];float similarity=dot(x,refs,i*D);
    sim[k]=Math.max(sim[k],similarity);
+   pooled[k]+=Math.exp(40.0*similarity);
    if(similarity<=distances[9])continue;
    int pos=9;
    while(pos>0&&similarity>distances[pos-1]){
@@ -158,6 +194,8 @@ final class Matcher {
   result.margin=result.score-scores[top[1]];
   float nearestBase=0;
   for(float v:sim)nearestBase=Math.max(nearestBase,v);
+  coast(x,nearestBase,result);
+  if(result.shore)return result;
   association(x,nearestBase,result);
   if(result.pair>=0)return result;
   if(shark>=0&&(!result.strong()||top[0]==shark)){
@@ -185,6 +223,18 @@ final class Matcher {
   // Reference agreement is a clue only. It never changes the lock threshold.
   if(!result.crystal&&!result.strong()&&result.score>=.40f&&result.similarity>=.55f&&result.margin>=.015f){
    for(int label:neighbors)if(label==top[0])result.supportingPhotos++;
+  }
+  // Agreement with a second ranking that pools evidence from all examples.
+  // Use this only as an uncertain hint. It can never trigger a lock.
+  if(!result.crystal&&!result.strong()&&result.supportingPhotos<6&&result.score>=.36f&&result.similarity>=.45f&&
+     result.margin>=.015f&&counts[top[0]]>=5){
+   double leader=0,other=-Double.MAX_VALUE;
+   for(int i=0;i<scores.length;i++){
+    double ridge=2*scores[i]-sim[i];
+    double rank=(Math.log(pooled[i])/40+3*ridge+2*sim[i])/6;
+    if(i==top[0])leader=rank;else other=Math.max(other,rank);
+   }
+   result.consensus=leader-other>=.075;
   }
   return result;
  }
