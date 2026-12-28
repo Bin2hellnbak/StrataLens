@@ -1,0 +1,258 @@
+package app.stratalens.offline;
+import android.app.*;
+import android.os.*;
+import android.view.*;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.*;
+import android.hardware.Camera;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.media.ExifInterface;
+import java.util.*;
+import java.io.*;
+import java.util.concurrent.*;
+
+@SuppressWarnings("deprecation")
+public class Main extends Activity implements TextureView.SurfaceTextureListener {
+ final Handler ui=new Handler(Looper.getMainLooper());
+ final ExecutorService worker=Executors.newSingleThreadExecutor();
+ final int mint=0xff96f5db,soft=0xffc2cfda,ink=0xee0c1620;
+ Updates updates; Glass panel,torchGlass; LinearLayout buttons,card; TextureView view; ImageView still; FrameLayout root; TextView state,name,hint,light,action,library;
+ Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
+ int serial,last=-1,repeats;
+ int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+ GradientDrawable box(int color,int radius){
+  GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(radius));bg.setColor(color);return bg;
+ }
+ TextView label(String text,int size,int color){
+  TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);v.setIncludeFontPadding(false);return v;
+ }
+ TextView pill(String text){
+  TextView v=label(text,15,Color.WHITE);v.setPadding(dp(18),0,dp(18),0);v.setGravity(Gravity.CENTER);
+  v.setBackground(box(ink,26));v.setMinHeight(dp(48));return v;
+ }
+ void add(View v,int gravity,int width,int height,int margin){
+  FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height,gravity);int m=dp(margin);p.setMargins(m,m,m,m);root.addView(v,p);
+ }
+ @Override public void onCreate(Bundle saved){
+  super.onCreate(saved);updates=new Updates(this);
+  getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  root=new FrameLayout(this);root.setBackgroundColor(0xff081019);setContentView(root);
+  root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
+  view=new TextureView(this);add(view,Gravity.CENTER,-1,-1,0);view.setSurfaceTextureListener(this);
+  still=new ImageView(this);still.setScaleType(ImageView.ScaleType.FIT_CENTER);still.setBackgroundColor(0xff081019);still.setVisibility(View.GONE);add(still,Gravity.CENTER,-1,-1,0);
+  View guide=new View(this){
+   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+   protected void onDraw(Canvas c){
+    if(paused)return;
+    float s=getWidth()*.39f,x=getWidth()*.5f,y=getHeight()*.5f;
+    p.setStrokeWidth(dp(1));p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0xbbffffff);
+    for(int i=0;i<4;i++){
+     c.drawLine(x-s+dp(15),y-s,x-s+dp(38),y-s,p);
+     c.drawLine(x-s,y-s+dp(15),x-s,y-s+dp(38),p);
+     c.drawArc(x-s,y-s,x-s+dp(30),y-s+dp(30),180,90,false,p);c.rotate(90,x,y);
+    }
+   }
+  };
+  add(guide,Gravity.CENTER,-1,-1,0);
+  library=pill("◇  STRATALENS");library.setLetterSpacing(.09f);library.setTextColor(mint);
+  library.setOnClickListener(v->catalog());library.setContentDescription("StrataLens reference library");
+  add(library,Gravity.TOP|Gravity.LEFT,-2,-2,18);
+  library.setVisibility(View.GONE);light=pill("");torchGlass=new Glass(light,true);light.setBackground(torchGlass);torchGlass.setLit(false);light.setOnClickListener(v->flash());add(light,Gravity.TOP|Gravity.RIGHT,dp(52),dp(52),18);
+  card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
+  panel=new Glass(card,false);card.setBackground(panel);card.setPadding(dp(22),dp(16),dp(22),dp(14));
+  state=label("STARTING OFFLINE",12,mint);state.setLetterSpacing(.13f);card.addView(state);
+  name=label("Preparing library",24,Color.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);name.setPadding(0,dp(6),0,dp(4));card.addView(name);
+  hint=label("Center one specimen in soft light.",15,soft);card.addView(hint);
+  buttons=new LinearLayout(this);buttons.setPadding(0,dp(14),0,0);
+  TextView photo=pill("Open photo");photo.setBackground(box(0xff263442,24));
+  photo.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_LOCAL_ONLY,true);try{startActivityForResult(i,1);}catch(Exception e){message("No local photo picker available");}});
+  buttons.addView(photo,new LinearLayout.LayoutParams(0,-2,1));buttons.addView(new Space(this),dp(10),1);
+  action=pill("Hold");action.setTextColor(0xff081019);action.setBackground(box(mint,24));
+  action.setOnClickListener(v->{if(paused){resumeLive();}else if(camera==null){askCamera();}else if(ready){Bitmap b=view.getBitmap();if(b!=null)freeze(b,true);}guide.invalidate();});
+  buttons.addView(action,new LinearLayout.LayoutParams(0,-2,1));card.addView(buttons);
+  card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("StrataLens").setItems(
+    new String[]{paused?"Resume camera":camera==null?"Allow camera":"Hold this frame","Open photo","Reference library","Folkestone guide","Updates"},
+    (d,i)->{if(i==0)action.performClick();else if(i==1)photo.performClick();else if(i==2)catalog();else if(i==3)kent();else updates.options();}).show());
+  if(Build.VERSION.SDK_INT>=26)card.setTooltipText("Tap for options");
+  add(card,Gravity.BOTTOM,-1,-2,16);
+  still.addOnLayoutChangeListener((v,l,t,r,bt,ol,ot,or,ob)->guide.invalidate());
+  worker.execute(()->{try{
+    Engine e=new Engine(getApplicationContext());engine=e;ui.post(()->{if(!paused)prompt();schedule();});
+   }catch(Throwable e){error(e,"Library unavailable","Free some storage and reopen StrataLens.");}});
+ }
+ void message(String m){Toast.makeText(this,m,Toast.LENGTH_SHORT).show();}
+ void status(String s,String n,String h){state.setText(s);name.setText(n);hint.setText(h);hint.setVisibility(camera!=null&&!paused?View.GONE:View.VISIBLE);}
+ void prompt(){
+  buttons.setVisibility(camera==null?View.VISIBLE:View.GONE);
+  library.setVisibility(camera==null?View.VISIBLE:View.GONE);
+  light.setVisibility(camera!=null?View.VISIBLE:View.GONE);
+  if(camera==null){status("PHOTO MODE","Camera unavailable","Allow camera access or open a photo.");action.setText("Camera");}
+  else if(engine!=null){status("SCANNING","Hold steady","Fill the frame with one crystal or fossil.");action.setText("Hold");}
+ }
+ void error(Throwable e,String n,String h){android.util.Log.e("StrataLens",n,e);ui.post(()->status("STRATALENS",n,h));}
+ @Override protected void onStart(){super.onStart();updates.start();}
+ @Override protected void onStop(){updates.stop();super.onStop();}
+ @Override protected void onResume(){super.onResume();active=true;if(!paused){if(!asked||checkSelfPermission("android.permission.CAMERA")==0)askCamera();else prompt();}}
+ @Override protected void onPause(){active=false;release();super.onPause();}
+ @Override protected void onDestroy(){
+  worker.execute(()->{try{if(engine!=null)engine.session.close();}catch(Exception ignored){}});worker.shutdown();super.onDestroy();
+ }
+ void askCamera(){
+  if(checkSelfPermission("android.permission.CAMERA")!=PackageManager.PERMISSION_GRANTED){
+   if(!asked){asked=true;requestPermissions(new String[]{"android.permission.CAMERA"},9);}
+   else {prompt();startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
+  }else open();
+ }
+ @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+  if(result.length>0&&result[0]==PackageManager.PERMISSION_GRANTED)open();else prompt();
+ }
+ void open(){
+  if(!active||paused||camera!=null||!view.isAvailable()||checkSelfPermission("android.permission.CAMERA")!=0)return;
+  try{
+   Camera.CameraInfo info=new Camera.CameraInfo();int id=0;
+   for(int i=0;i<Camera.getNumberOfCameras();i++){Camera.getCameraInfo(i,info);if(info.facing==Camera.CameraInfo.CAMERA_FACING_BACK){id=i;break;}}
+   Camera.getCameraInfo(id,info);camera=Camera.open(id);
+   Camera.Parameters params=camera.getParameters();Camera.Size best=null;double cost=Double.MAX_VALUE;
+   for(Camera.Size size:params.getSupportedPreviewSizes()){
+    double c=Math.abs(size.width-1280)+Math.abs(size.height-720);
+    if(c<cost){cost=c;best=size;}
+   }
+   params.setPreviewSize(best.width,best.height);
+   if(params.getSupportedFocusModes().contains("continuous-picture"))params.setFocusMode("continuous-picture");
+   camera.setParameters(params);
+   int degrees=getWindowManager().getDefaultDisplay().getRotation()*90;
+   int rot=(info.orientation-degrees+360)%360;camera.setDisplayOrientation(rot);
+   int w=rot%180==0?best.width:best.height,h=rot%180==0?best.height:best.width;
+   double scale=Math.max((double)root.getWidth()/w,(double)(root.getHeight()-root.getPaddingBottom()-root.getPaddingTop())/h);
+   view.setLayoutParams(new FrameLayout.LayoutParams((int)Math.ceil(w*scale),(int)Math.ceil(h*scale),Gravity.CENTER));
+   camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();prompt();schedule();
+  }catch(Exception e){release();prompt();android.util.Log.w("StrataLens","Preview",e);}
+ }
+ void flash(){
+  if(camera==null)return;
+  try{Camera.Parameters p=camera.getParameters();
+   if(p.getSupportedFlashModes()==null||!p.getSupportedFlashModes().contains("torch")){message("No torch on this camera");return;}
+   p.setFlashMode(torch?"off":"torch");camera.setParameters(p);torch=!torch;torchGlass.setLit(torch);
+  }catch(Exception e){message("Light unavailable");}
+ }
+ void release(){
+  ui.removeCallbacks(scan);ready=false;last=-1;repeats=0;
+  if(!paused)serial++;
+  if(camera!=null){try{camera.stopPreview();}catch(Exception ignored){}camera.release();camera=null;}
+  torch=false;torchGlass.setLit(false);torchGlass.update(null);if(!paused)panel.update(null);
+ }
+ public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){open();}
+ public void onSurfaceTextureUpdated(SurfaceTexture s){ready=true;}
+ public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){}
+ public boolean onSurfaceTextureDestroyed(SurfaceTexture s){release();return true;}
+ void schedule(){ui.removeCallbacks(scan);if(active&&!paused&&camera!=null&&engine!=null)ui.postDelayed(scan,350);}
+ final Runnable scan=()->{
+  if(!ready||busy){schedule();return;}
+  float factor=224f/(root.getWidth()*.78f);
+  Bitmap b=view.getBitmap(Math.round(view.getWidth()*factor),Math.round(view.getHeight()*factor));
+  if(b!=null){
+   Bitmap reduced=Bitmap.createScaledBitmap(b,22,Math.max(1,22*b.getHeight()/b.getWidth()),true);
+   panel.update(reduced);torchGlass.update(reduced);analyze(square(b,224));
+  }else schedule();
+ };
+ Bitmap square(Bitmap b,int edge){
+  int s=Math.min(edge,Math.min(b.getWidth(),b.getHeight()));
+  return Bitmap.createBitmap(b,(b.getWidth()-s)/2,(b.getHeight()-s)/2,s,s);
+ }
+ void freeze(Bitmap b,boolean fromCamera){
+  paused=true;serial++;release();buttons.setVisibility(View.VISIBLE);library.setVisibility(View.VISIBLE);action.setText("Resume");light.setVisibility(View.GONE);
+  Bitmap image=fromCamera?square(b,Math.round(root.getWidth()*.78f)):b;
+  panel.update(Bitmap.createScaledBitmap(image,18,18,true));still.setImageBitmap(image);still.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();
+  status("OFFLINE","Comparing…","Looking for similar references.");
+  analyze(image);
+ }
+ void resumeLive(){
+  paused=false;panel.update(null);serial++;still.setImageDrawable(null);still.setVisibility(View.GONE);light.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();askCamera();prompt();
+ }
+ void analyze(Bitmap b){
+  int ticket=serial;busy=true;
+  worker.execute(()->{
+   try{
+    Matcher.Match result=engine.run(Bitmap.createScaledBitmap(b,224,224,true));
+    ui.post(()->{busy=false;if(ticket==serial)show(result);schedule();});
+   }catch(Throwable e){ui.post(()->{busy=false;if(ticket==serial)status("OFFLINE","Scan unavailable","Reopen StrataLens and try again.");});android.util.Log.e("StrataLens","Scan",e);}
+  });
+ }
+ void show(Matcher.Match m){
+  if(m==null||m.similarity<.38f||m.score<.32f){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
+  int k=m.top[0];repeats=k==last?repeats+1:1;last=k;
+  if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
+  String[] n=engine.matcher.names;
+  boolean strong=m.strong()&&engine.matcher.counts[k]>=5;
+  if(strong)status(n[k].startsWith("Fossil · ")?"POSSIBLE FOSSIL GROUP":"POSSIBLE MATCH",n[k].replace("Fossil · ",""),"Check a second angle to compare.");
+  else status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);
+ }
+ @Override protected void onActivityResult(int req,int result,Intent data){
+  super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
+  Uri u=data.getData();
+  try{
+   BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+   try(InputStream in=getContentResolver().openInputStream(u)){BitmapFactory.decodeStream(in,null,o);}
+   if(o.outWidth<1)throw new IOException();
+   o.inJustDecodeBounds=false;o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1600)o.inSampleSize*=2;
+   Bitmap b;try(InputStream in=getContentResolver().openInputStream(u)){b=BitmapFactory.decodeStream(in,null,o);}
+   if(b==null)throw new IOException();
+   try(InputStream in=getContentResolver().openInputStream(u)){
+    int r=new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION,1);
+    Matrix mat=new Matrix();mat.postRotate(r==6?90:r==3?180:r==8?270:0);
+    b=Bitmap.createBitmap(b,0,0,b.getWidth(),b.getHeight(),mat,true);
+   }catch(Exception ignored){}
+   freeze(b,false);
+  }catch(Exception e){message("Could not open image");}
+ }
+ void catalog(){
+  if(engine==null){message("Loading references…");return;}
+  Matcher m=engine.matcher;
+  LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(22),dp(14),dp(22),0);
+  body.addView(label(m.names.length+" labels  ·  "+m.labels.length+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
+  EditText search=new EditText(this);search.setHint("Find a label");search.setSingleLine();body.addView(search);
+  ListView list=new ListView(this);ArrayList<String> rows=new ArrayList<>();
+  for(int i=0;i<m.names.length;i++)rows.add(m.names[i]+"  ·  "+m.counts[i]);
+  ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,rows);list.setAdapter(adapter);body.addView(list,-1,Math.min(dp(310),root.getHeight()/3));
+  search.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+   public void onTextChanged(CharSequence s,int a,int b,int c){adapter.getFilter().filter(s);}
+   public void afterTextChanged(android.text.Editable e){}
+  });
+  new AlertDialog.Builder(this).setTitle("Reference library").setView(body).setPositiveButton("Close",null).setNegativeButton("Folkestone",(d,i)->kent()).setNeutralButton("Credits",(d,i)->credits()).show();
+ }
+ void kent(){
+  ScrollView scroll=new ScrollView(this);
+  LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+  body.setPadding(dp(24),dp(12),dp(24),dp(16));scroll.addView(body);
+  body.addView(label("FOLKESTONE  /  KENT",13,mint));
+  body.addView(label("Gault Clay fossils",26,Color.WHITE));
+  body.addView(label("\nAt Copt Point, the dark Gault Clay preserves marine life from the Albian stage of the Early Cretaceous. Loose finds can come from other rocks. Treat these museum names as comparisons only.\n",16,soft));
+  String[] files={"1055366642","1826404617","2243047579"};
+  String[] titles={"Euhoplites · ammonite","Actinoceramus · bivalve","Chlamys · bivalve"};
+  String[] notes={
+   "Follow the ribs from the inner coil toward the edge. Check the outer rim for knobs or grooves. A broken arc may show only a few ribs.",
+   "Look for a raised beak and curved growth lines nested around it. Check the hinge side before comparing the outline.",
+   "Look for a fan of ribs spreading outward from the hinge. Compare with the curved growth lines in the previous specimen."};
+  for(int i=0;i<3;i++){
+   try(InputStream stream=getAssets().open(files[i]+".jpg")){
+    ImageView pic=new ImageView(this);pic.setAdjustViewBounds(true);pic.setImageBitmap(BitmapFactory.decodeStream(stream));
+    pic.setContentDescription(titles[i]);body.addView(pic,-1,-2);
+   }catch(IOException ignored){}
+   body.addView(label("\n"+titles[i],19,mint));body.addView(label(notes[i]+"\n",16,soft));
+  }
+  body.addView(label("Other finds",20,mint));
+  body.addView(label("Belemnite guards taper to a point and may have a hollow at the broad end. Pyrite can coat a fossil, so a metallic match may describe the coating. Photograph the outline and a second angle in diffuse light.\n\nCheck the tide before visiting and stay clear of unstable cliffs.\n\nMuseum specimens © The Trustees of the Natural History Museum, London. Euhoplites photo by Zoe Hughes. CC BY 4.0. Full records in Credits.",15,soft));
+  new AlertDialog.Builder(this).setView(scroll).setPositiveButton("Close",null).show();
+ }
+ void credits(){
+  StringBuilder t=new StringBuilder();
+  for(String f:new String[]{"Credits.txt","Fossils.tsv","Apache.txt","ORT.txt","ThirdParty.txt"}){
+   try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(f)))){String line;while((line=r.readLine())!=null)t.append(line).append('\n');}catch(IOException ignored){}
+  }
+  new AlertDialog.Builder(this).setTitle("Sources & licenses").setMessage(t).setPositiveButton("Close",null).show();
+ }
+}
