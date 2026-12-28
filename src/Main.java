@@ -254,7 +254,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   card.performHapticFeedback(Build.VERSION.SDK_INT>=30?HapticFeedbackConstants.CONFIRM:HapticFeedbackConstants.VIRTUAL_KEY);
  }
  void show(Matcher.Match m,Bitmap source){
-  if(m==null||(m.pair<0&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
+  if(m==null||(m.pair<0&&!m.tooth&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
   int k=m.pair>=0?engine.matcher.names.length+m.pair:m.top[0];repeats=k==last&&java.util.Objects.equals(lastComparison,m.comparison)?repeats+1:1;last=k;lastComparison=m.comparison;
   boolean eligible=m.pair>=0||(m.strong()&&engine.matcher.counts[k]>=5);
   boolean stable=eligible&&previousEligible&&repeats>=2;
@@ -266,6 +266,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
   String[] n=engine.matcher.names;
   if(m.pair>=0)resultCard.show(m.comparison,m,true,false);
+  else if(m.tooth)resultCard.show("Shark tooth",m,eligible,true);
   else if(eligible||m.crystal||m.supportingPhotos>=6)
    resultCard.show(n[k].replace("Fossil · ",""),m,eligible,n[k].startsWith("Fossil · "));
   else status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);

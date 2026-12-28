@@ -27,12 +27,17 @@ final class Engine {
    session=env.createSession(file.getPath(),opt);
   }
   matcher=new Matcher(c.getAssets().open("index.bin"));
+  matcher.loadTeeth(c.getAssets().open("teeth.dat"));
   matcher.loadPairs(c.getAssets().open("pairs.dat"));
   matcher.loadCrystals(c.getAssets().open("selenite.dat"));
  }
  Matcher.Match scan(Bitmap frame)throws Exception{
   Matcher.Match full=run(Bitmap.createScaledBitmap(frame,224,224,true));
-  if(full==null||full.pair>=0||full.strong()||Thread.currentThread().isInterrupted())return full;
+  if(full==null||full.pair>=0||full.tooth||Thread.currentThread().isInterrupted())return full;
+  // A landscape gypsum image can still resolve to the selenite variety
+  // when viewed upright. Preserve the parent label for any other result.
+  boolean refineGypsum=full.strong()&&frame.getWidth()>frame.getHeight()&&matcher.names[full.top[0]].equals("Gypsum");
+  if(full.strong()&&!refineGypsum)return full;
   // A slim specimen held vertically can occupy less than a third of the guide.
   // Exclude outer background and the hand at the base for a second look.
   int w=frame.getWidth(),h=frame.getHeight();
@@ -45,7 +50,11 @@ final class Engine {
    detail=Bitmap.createBitmap(frame,w*28/100,h*8/100,w*44/100,h*78/100);
   }
   Matcher.Match inner=run(Bitmap.createScaledBitmap(detail,224,224,true));
-  if(inner!=null&&(inner.pair>=0||inner.strong()||(!full.crystal&&inner.crystal&&full.score<.39f)))return inner;
+  if(inner!=null){
+   if(refineGypsum&&!inner.crystal)return full;
+   if(inner.crystal&&((w<=h&&full.gypsumEvidence<.20f)||matcher.names[full.top[0]].startsWith("Fossil · ")))return full;
+   if(inner.pair>=0||inner.strong())return inner;
+  }
   return full;
  }
  Matcher.Match run(Bitmap frame)throws Exception{

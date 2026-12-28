@@ -49,3 +49,18 @@ Tap the percentage to inspect the basis for the displayed number. For ordinary r
 These groups come from test/Calibration.java on the same three sets described above. They describe results that passed the relevant filters. They do not measure how many specimens the scanner can identify. Internal examples informed tuning and the source mix includes similar photos. These figures may overstate field accuracy. Recheck on independently collected camera sequences, track accuracy by confidence band and split by surface conditions before interpreting the numbers as individual probabilities.
 
 The specialist selenite and mixed comparison paths show the closest reference cosine similarity as a percentage. This is a visual comparison only. For a pair, Wikipedia offers a separate choice of each mineral. Common names open articles directly and other labels use Wikipedia search.
+
+### v0.9 · Shark teeth and gypsum
+
+A photographed screen showed a Warden Point tooth as selenite at 47% visual similarity. The former specialist accepted a similarity of 0.46 with weak classifier evidence, even from a narrow crop. It now requires the stronger evidence threshold and a similarity of at least 0.48. Fossil leaders block this override. A narrow crop must also have gypsum support in the larger view.
+
+The tooth classifier compares against 23 museum specimens with three views each. It requires support from separate specimens. Photo details and licences are listed in the app credits. A visual match does not establish that a tooth is fossilised or identify its species.
+
+| Photo check | Shark tooth displayed | Strong enough for automatic hold | Selenite displayed |
+| --- | ---: | ---: | ---: |
+| [Warden Point](https://ukfossils.co.uk/warden-point/) | 10 of 13 | 3 | 0 |
+| [Herne Bay](https://ukfossils.co.uk/herne-bay/) | 8 of 8 | 5 | 0 |
+
+The [reported source photograph](https://ukfossils.co.uk/wp-content/uploads/2015/12/nik_1252.jpg) and a centred square crop both returned Shark tooth in Android photo tests. The guide captions the specimen Otodus. These photographs are excluded from the index. Warden Point informed tuning. Herne Bay was checked separately and shares a publisher and similar photographic setup. Photos can show different views of the same tooth.
+
+The specialist gave zero tooth suggestions on 2,847 other single-view embeddings including unrelated controls. These data informed tuning. Test real camera sequences with glare, partial roots, worn teeth, belemnites, shells, pointed quartz, gypsum and ray teeth. The exact phone capture remains untested.

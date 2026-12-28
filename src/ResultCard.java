@@ -39,11 +39,11 @@ final class ResultCard {
   percent.setVisibility(View.GONE);wiki.setVisibility(View.GONE);
  }
  void show(String label,Matcher.Match m,boolean strong,boolean fossil){
-  boolean visual=m.crystal||m.pair>=0;
+  boolean visual=m.tooth||m.crystal||m.pair>=0;
   int value;
   if(visual){
    value=Math.max(0,Math.min(100,Math.round(m.referenceSimilarity*100)));
-   details="Visual similarity to a reference photo. This score cannot establish composition or confirm both minerals in a pair.";
+   details=m.tooth?"Similarity to a museum shark tooth. A photo cannot establish species or fossil age.":"Visual similarity to a reference photo. This score cannot establish composition or confirm both minerals in a pair.";
   }else{
    // Test/Calibration.java groups. Pool sparse high-margin mineral bins.
    int correct,total;
@@ -86,7 +86,7 @@ final class ResultCard {
    case "sea star":title="Starfish";break;
    case "sea urchin":title="Sea urchin";break;
    case "decapod":title="Decapoda";break;
-   case "shark":title="Shark tooth";break;
+   case "shark tooth":case "shark":title="Shark tooth";break;
    case "malachite":case "calcite":case "quartz":case "pyrite":case "gypsum":
    case "trilobite":case "bivalve":case "brachiopod":case "crinoid":case "coral":
    case "gastropod":case "bryozoan":case "chrysocolla":

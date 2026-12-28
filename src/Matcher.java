@@ -9,7 +9,32 @@ final class Matcher {
  final int[] labels, counts;
  static final int D=768;
  private float[] crystalWeights,crystalRefs;
- private int selenite=-1;
+ private int selenite=-1,shark=-1;
+ private float[] toothWeights,toothRefs;
+ void loadTeeth(InputStream in)throws IOException{
+  try(DataInputStream d=new DataInputStream(new BufferedInputStream(in))){
+   int views=d.readInt();
+   if(views<9||views%3!=0)throw new IOException("Invalid tooth index");
+   toothWeights=read(d,D);toothRefs=read(d,D*views);
+   for(int i=0;i<names.length;i++)if(names[i].equals("Fossil · Shark"))shark=i;
+   if(shark<0)throw new IOException("Missing tooth label");
+  }
+ }
+ private void tooth(float[] x,Match m){
+  float affinity=dot(x,toothWeights,0);
+  if(affinity<.22f)return;
+  // Group three views per specimen, then require three distinct neighbours.
+  float first=0,second=0,third=0;
+  for(int j=0;j<toothRefs.length;j+=3*D){
+   float v=Math.max(dot(x,toothRefs,j),Math.max(dot(x,toothRefs,j+D),dot(x,toothRefs,j+2*D)));
+   if(v>first){third=second;second=first;first=v;}
+   else if(v>second){third=second;second=v;}
+   else third=Math.max(v,third);
+  }
+  if(third<.32f||first<.37f)return;
+  m.tooth=true;m.top[0]=shark;m.referenceSimilarity=first;
+  m.tentative=affinity<.30f||third<.37f;
+ }
  int extra,additional;
  String[] associations=new String[0];
  int[] specimens;
@@ -87,10 +112,11 @@ final class Matcher {
   float referenceSimilarity;
   int pair=-1;
   String comparison;
-  boolean crystal;
+  boolean crystal,tooth;
+  float gypsumEvidence;
   boolean tentative;
   int supportingPhotos;
-  boolean strong(){return crystal?!tentative:similarity>=.42f && margin>=.085f && score>=.34f;}
+  boolean strong(){return (crystal||tooth)?!tentative:similarity>=.42f && margin>=.085f && score>=.34f;}
  }
  Match predict(float[] x){
   for(int offset=0;offset<D;offset+=384){
@@ -126,12 +152,17 @@ final class Matcher {
   for(float v:sim)nearestBase=Math.max(nearestBase,v);
   association(x,nearestBase,result);
   if(result.pair>=0)return result;
+  if(shark>=0&&(!result.strong()||top[0]==shark)){
+   tooth(x,result);
+   if(result.tooth)return result;
+  }
   if(selenite>=0 && (!result.strong() || names[top[0]].equals("Gypsum"))){
    float affinity=dot(x,crystalWeights,0);
-   if(affinity>=.32f){
+   result.gypsumEvidence=affinity;
+   if(affinity>=.42f&&!names[top[0]].startsWith("Fossil · ")){
     float nearest=0;
     for(int off=0;off<crystalRefs.length;off+=D)nearest=Math.max(nearest,dot(x,crystalRefs,off));
-    if(nearest>=.46f){
+    if(nearest>=.48f){
      int old=top[0];
      if(old!=selenite){
       if(top[1]!=selenite)top[2]=top[1];
@@ -139,7 +170,7 @@ final class Matcher {
      }
      result.crystal=true;
      result.referenceSimilarity=nearest;
-     result.tentative=affinity<.42f || nearest<.48f;
+
     }
    }
   }

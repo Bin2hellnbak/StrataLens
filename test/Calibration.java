@@ -4,6 +4,7 @@ import java.io.*;
 public class Calibration {
  public static void main(String[] args)throws IOException{
   Matcher m=new Matcher(new FileInputStream("assets/index.bin"));
+  m.loadTeeth(new FileInputStream("assets/teeth.dat"));
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   int[][] totals=new int[6][2];
@@ -11,7 +12,7 @@ public class Calibration {
    while(d.available()>0){
     int id=d.readInt();
     Matcher.Match r=m.predict(Matcher.read(d,768));
-    if(r.pair>=0||r.crystal)continue;
+    if(r.pair>=0||r.crystal||r.tooth)continue;
     int k=r.top[0];
     if(r.strong()&&m.counts[k]>=5||r.supportingPhotos>=6){
      int bin=!r.strong()?0:r.margin<.12f?1:r.margin<.18f?2:r.margin<.25f?3:4;

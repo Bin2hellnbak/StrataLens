@@ -154,6 +154,27 @@ public class CameraTest {
   }
   assertNotNull(a.engine);assertEquals(69,a.engine.matcher.extra);
   assertEquals(267,a.engine.matcher.additional);
+  String teeth=System.getProperty("test.teeth");
+  if(teeth!=null){
+   int found=0;
+   for(File path:new File(teeth).listFiles()){
+    Bitmap b=BitmapFactory.decodeFile(path.toString());
+    Matcher.Match r=a.engine.scan(b);
+    a.paused=true;a.show(r);
+    String label=a.name.getText().toString();
+    System.out.println(path+" => "+label+" "+r.strong()+" "+r.referenceSimilarity);
+    assertFalse(label.contains("Selenite"));
+    if(label.equals("Shark tooth"))found++;
+    if(path.getName().equals("nik_1252.jpg")){
+     assertEquals("Shark tooth",label);
+     assertTrue(r.strong());
+     Bitmap close=a.square(b,Math.round(b.getWidth()*.48f));
+     a.show(a.engine.scan(Bitmap.createScaledBitmap(close,224,224,true)));
+     assertEquals("Shark tooth",a.name.getText().toString());
+    }
+   }
+   System.out.println("Teeth identified "+found);
+  }
   String field=System.getProperty("field.samples");
   if(field!=null){
    for(String id:new String[]{"DSCN0139b","DSCN0124b","DSCN0127b","DSCN0117b","dscn0141b"}){

@@ -1,1 +1,1 @@
-A simpler result card shows the name and an animated estimate based on similar test results. Tap the percentage for details. Specialised comparisons show visual similarity. Tap Wikipedia to explore a name in your browser. Photos stay offline.
+Improves shark tooth recognition using cropped museum specimens. Rejects weak selenite suggestions and protects whole-object evidence when analysing narrow details. Tooth comparisons show visual similarity, not species or age.
