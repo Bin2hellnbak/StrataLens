@@ -34,3 +34,18 @@ Single-view Java matcher check with the specialist indexes loaded, using test/Ag
 | 200 unrelated images | 0 | 0 | — | — |
 
 The new hints included zero incorrect malachite suggestions in these runs. Seven other hints were wrong. The additional museum set excluded the original selected filenames and pair references but may contain related specimens. Keep the weak museum result open.
+
+### v0.8 · Result percentages
+
+Tap the percentage to inspect the basis for the displayed number. For ordinary results the card shows the historical accuracy of a group of comparable predictions, smoothed with one success and one failure and rounded down. The animation is purely visual. Agreement across successive live frames does not multiply confidence.
+
+| Single-view bucket | Correct / total | Display |
+| --- | ---: | ---: |
+| Uncertain neighbor suggestions | 61 / 68 | 88% |
+| Strong mineral, score gap under 0.12 | 98 / 103 | 94% |
+| Strong mineral, gap at least 0.12 | 113 / 117 | 95% |
+| Strong fossil group | 265 / 265 | 99% |
+
+These groups come from test/Calibration.java on the same three sets described above. They describe results that passed the relevant filters. They do not measure how many specimens the scanner can identify. Internal examples informed tuning and the source mix includes similar photos. These figures may overstate field accuracy. Recheck on independently collected camera sequences, track accuracy by confidence band and split by surface conditions before interpreting the numbers as individual probabilities.
+
+The specialist selenite and mixed comparison paths show the closest reference cosine similarity as a percentage. This is a visual comparison only. For a pair, Wikipedia offers a separate choice of each mineral. Common names open articles directly and other labels use Wikipedia search.

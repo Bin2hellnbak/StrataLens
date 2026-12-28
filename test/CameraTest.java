@@ -32,6 +32,7 @@ public class CameraTest {
   assertFalse(a.paused);
   assertTrue(a.state.getText().toString().startsWith("UNCERTAIN"));
   assertEquals(a.engine.matcher.names[k].replace("Fossil · ",""),a.name.getText().toString());
+  assertEquals(88,a.resultCard.target);
   m.supportingPhotos=0;
   m.margin=.2f;
   a.show(m,first);assertFalse(a.paused);
@@ -44,17 +45,32 @@ public class CameraTest {
   assertEquals(HapticFeedbackConstants.CONFIRM,Shadows.shadowOf(a.card).lastHapticFeedbackPerformed());
   assertEquals(a.engine.matcher.names[k].replace("Fossil · ",""),a.name.getText().toString());
   assertEquals("Resume",a.action.getText().toString());
+  assertEquals(95,a.resultCard.target);
+  a.resultCard.animation.end();
+  assertEquals("95%",a.resultCard.percent.getText().toString());
+  assertEquals(View.GONE,a.hint.getVisibility());
+  assertEquals("https://en.wikipedia.org/wiki/Malachite",ResultCard.article("Malachite").toString());
+  assertEquals("A & B",ResultCard.article("A & B").getQueryParameter("search"));
+  a.resultCard.wiki.performClick();
+  android.content.Intent link=Shadows.shadowOf(a).getNextStartedActivity();
+  assertEquals(Intent.ACTION_VIEW,link.getAction());
+  assertEquals("en.wikipedia.org",link.getData().getHost());
+  assertNull(link.getExtras());
   assertEquals(View.GONE,a.buttons.getChildAt(0).getVisibility());
   controller.pause().resume();
   assertTrue(a.paused);
   a.action.performClick();
   assertFalse(a.paused);assertNull(a.still.getDrawable());
+  assertEquals(View.GONE,a.resultCard.percent.getVisibility());
+  assertEquals(View.GONE,a.resultCard.wiki.getVisibility());
   a.show(m,first);a.show(m,first);assertFalse(a.paused);
   Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-  m.pair=0;m.comparison="Baryte + calcite";
+  m.referenceSimilarity=.83f;m.pair=0;m.comparison="Baryte + calcite";
   a.show(m,first);assertFalse(a.paused);
   a.show(m,second);assertTrue(a.paused);
   assertEquals("Baryte + calcite",a.name.getText().toString());
+  assertEquals(83,a.resultCard.target);
+  assertEquals("VISUAL SIMILARITY",a.state.getText().toString());
   controller.pause().stop().destroy();
  }
  void fingers(Main a,int action,int time,float span){

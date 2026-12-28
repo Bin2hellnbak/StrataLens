@@ -8,7 +8,7 @@ Android 7 or later. Install v0.2 or later once to enable in-app updates. Keep yo
 
 ## Updates and privacy
 
-Opening the app fetches a small version file from GitHub Releases. GitHub and its file delivery service receive normal connection data such as an IP address. The app sends no images, results or device identifiers. The camera, photo matching and field guide work offline. There are no scheduled jobs, services, ads or analytics.
+Opening the app fetches a small version file from GitHub Releases. GitHub and its file delivery service receive normal connection data such as an IP address. The updater sends no images, results or device identifiers. Tapping Wikipedia passes only the selected name or article URL to your browser or installed link handler. The browser may send normal connection information to Wikipedia. The camera, photo matching and field guide work offline. There are no scheduled jobs, services, ads or analytics.
 
 Tap the result panel and choose **Updates** to disable checks, check manually or change the default Wi-Fi restriction for downloads. A newer release shows its notes and offers **Update** or **Later**. From v0.4 you can approve mobile data once when Wi-Fi is unavailable. Remain in the app while downloading. Leaving the screen stops update work. Android may ask for permission to install apps from StrataLens and will confirm installation.
 

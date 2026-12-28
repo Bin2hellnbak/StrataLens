@@ -36,6 +36,7 @@ final class Matcher {
    if(value>best){runner=index;second=best;best=value;index=i;}
    else if(value>second){runner=i;second=value;}
   }
+  result.referenceSimilarity=best;
   if(best>=.75f&&best>Math.max(baseline,second)+.05f){
    result.pair=index;
    result.comparison=associations[index];
@@ -83,6 +84,7 @@ final class Matcher {
  static class Match {
   int[] top={-1,-1,-1};
   float similarity,margin,score;
+  float referenceSimilarity;
   int pair=-1;
   String comparison;
   boolean crystal;
@@ -136,6 +138,7 @@ final class Matcher {
       top[1]=old;top[0]=selenite;
      }
      result.crystal=true;
+     result.referenceSimilarity=nearest;
      result.tentative=affinity<.42f || nearest<.48f;
     }
    }

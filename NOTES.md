@@ -1,1 +1,1 @@
-Some uncertain scans now show a name when the classifier and at least six of the ten closest reference photos agree. These suggestions keep scanning without a freeze or haptic. Strong match thresholds are unchanged.
+A simpler result card shows the name and an animated estimate based on similar test results. Tap the percentage for details. Specialised comparisons show visual similarity. Tap Wikipedia to explore a name in your browser. Photos stay offline.

@@ -21,6 +21,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  final int mint=0xff96f5db,soft=0xffc2cfda,ink=0xee0c1620;
  Updates updates; Glass panel,torchGlass; LinearLayout buttons,card; TextureView view; ImageView still; FrameLayout root; TextView state,name,hint,light,action,library;
  CameraTouch touch;
+ ResultCard resultCard;
  Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
  String lastComparison;
  boolean previousEligible;
@@ -107,7 +108,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
   panel=new Glass(card,false);card.setBackground(panel);card.setPadding(dp(22),dp(16),dp(22),dp(14));
   state=label("STARTING OFFLINE",12,mint);state.setLetterSpacing(.13f);card.addView(state);
-  name=label("Preparing library",24,Color.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);name.setPadding(0,dp(6),0,dp(4));card.addView(name);
+  name=label("Preparing library",24,Color.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);name.setPadding(0,dp(6),0,dp(4));resultCard=new ResultCard(this);
   hint=label("Center one specimen in soft light.",15,soft);card.addView(hint);
   buttons=new LinearLayout(this);buttons.setPadding(0,dp(14),0,0);
   TextView photo=pill("Open photo");photo.setBackground(box(0xff263442,24));
@@ -134,7 +135,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    }catch(Throwable e){error(e,"Library unavailable","Free some storage and reopen StrataLens.");}});
  }
  void message(String m){Toast.makeText(this,m,Toast.LENGTH_SHORT).show();}
- void status(String s,String n,String h){state.setText(s);name.setText(n);hint.setText(h);hint.setVisibility(camera!=null&&!paused?View.GONE:View.VISIBLE);}
+ void status(String s,String n,String h){resultCard.clear();state.setText(s);name.setText(n);hint.setText(h);hint.setVisibility(camera!=null&&!paused?View.GONE:View.VISIBLE);}
  void prompt(){
   buttons.setVisibility(camera==null?View.VISIBLE:View.GONE);
   library.setVisibility(camera==null?View.VISIBLE:View.GONE);
@@ -263,19 +264,10 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    confirmMatch();
   }
   if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
-  if(m.pair>=0){
-   String label=m.comparison;
-   status("SIMILAR REFERENCE",label,label.contains("+")?"Scan the crystals and base separately. Both minerals may not be visible.":"Compare the crystal shape from another angle.");
-   return;
-  }
   String[] n=engine.matcher.names;
-  boolean strong=eligible;
-  if(m.crystal){
-   status(strong?"POSSIBLE MATCH":"UNCERTAIN  ·  SIMILAR TO",n[k],"Compare translucent blades and cleavage. Try a second angle.");
-   return;
-  }
-  if(strong)status(n[k].startsWith("Fossil · ")?"POSSIBLE FOSSIL GROUP":"POSSIBLE MATCH",n[k].replace("Fossil · ",""),"Check a second angle to compare.");
-  else if(m.supportingPhotos>=6)status("UNCERTAIN  ·  SIMILAR TO",n[k].replace("Fossil · ",""),m.supportingPhotos+" of the 10 closest photos share this label. Check another angle.");
+  if(m.pair>=0)resultCard.show(m.comparison,m,true,false);
+  else if(eligible||m.crystal||m.supportingPhotos>=6)
+   resultCard.show(n[k].replace("Fossil · ",""),m,eligible,n[k].startsWith("Fossil · "));
   else status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);
  }
  @Override protected void onActivityResult(int req,int result,Intent data){
