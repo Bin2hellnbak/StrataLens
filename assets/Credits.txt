@@ -1,0 +1,14 @@
+StrataLens beta • Offline visual comparison
+Visual features and learned weights, no reference photographs included.
+DINOv2 small, Meta (Apache 2.0), ONNX export Xenova/dinov2-small on Hugging Face.
+Microsoft ONNX Runtime 1.21.0 (MIT).
+Reference sources on kaggle.com/datasets/
+fransell/gemstones-images-expanded (MIT listed, derived from Daria Chemkaeva)
+asiedubrempong/minerals-identification-dataset by Kofi Asiedu Brempong (CC0)
+sergeynesteruk/minerals by Sergey Nesteruk, MineralImage5K (CC BY-NC-SA 4.0)
+Museum photos cropped to specimen boxes. Derived reference index shared under CC BY-NC-SA 4.0, for noncommercial use.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+sayanroy058/fossil-image (Geo Fossils-I, CC0 listing).
+Additional fossil specimens accessed via GBIF. See Fossils.tsv for original URLs, authors, license terms and occurrence identifiers. Media converted to embeddings. No ownership of source images is claimed.
+Archive labels can contain translated names, synonyms, rock types and gem varieties. Group names describe appearance only. Some modern shells resemble fossils.
+Three guide photographs are also included under CC BY 4.0. See the original records in Fossils.tsv. Museum images are reproduced unchanged.

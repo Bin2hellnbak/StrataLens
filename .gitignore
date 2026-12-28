@@ -1,0 +1,8 @@
+*.p12
+*.jks
+*.keystore
+*.apk
+.env
+out/
+__pycache__/
+local.properties
