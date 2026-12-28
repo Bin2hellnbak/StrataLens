@@ -1,1 +1,1 @@
-Adds 1,199 museum references across 273 mineral labels and corrects several mineral names. New suggestions require agreement from multiple examples and stay tentative without freezing the camera.
+Adds a classifier for common natural minerals and 1,404 reference examples. Close calls can show two possibilities with offline tips to tell them apart. New comparisons keep the camera live.

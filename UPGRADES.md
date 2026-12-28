@@ -2,6 +2,10 @@
 
 Record new reports here with the version, input type, expected result, observed result and how to reproduce it. Keep personal photos and device identifiers out of the public repository. Close recognition issues only after testing new specimens from separate sources.
 
+## v0.15 common minerals
+
+Two comparison choices are now visible in the camera, with local feature notes. The added natural classifier improves single-name coverage on the 459-image development batch but still misses most specimens. Keep the 19 wrong single-name results and 360 unanswered scans open. Check new UK clusters with other photographers, particularly white quartz versus calcite and amethyst versus cubic fluorite. Test actual phone captures, dark backgrounds and saturated displays. Review the 22 two-choice misses in the 1,999-image batch. [Results and limitations](evaluation/README.md).
+
 ## v0.14 mineral checks
 
 On 1,999 additional museum photos, correct suggestions rose from 66 to 79. All 13 gains were tentative hints. Both versions returned 27 disagreements, including 22 eligible for automatic hold. Review those 22 against catalogue associations and alternate views before revising the hold policy. Continue testing with other institutions, ordinary phone photos and non-mineral controls. Investigate agate versus malachite and chalcedony before enabling extra agate hints. See the [full comparison](evaluation/README.md).

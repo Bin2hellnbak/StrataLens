@@ -15,6 +15,7 @@ final class ResultCard {
  ToothIndex.Candidate[] choices;
  final LinearLayout line;
  String current,details;
+ String[] alternatives;
  int target=-1;
  ValueAnimator animation;
 
@@ -41,15 +42,20 @@ final class ResultCard {
  }
  void clear(){
   if(animation!=null)animation.cancel();
-  current=null;target=-1;choices=null;compare.setVisibility(View.GONE);
+  alternatives=null;current=null;target=-1;choices=null;compare.setVisibility(View.GONE);
   percent.setVisibility(View.GONE);wiki.setVisibility(View.GONE);
  }
  void show(String label,Matcher.Match m,boolean strong,boolean fossil){
+  alternatives=null;wiki.setText("Wikipedia ↗");
   choices=m.choices;
   compare.setVisibility(choices==null?View.GONE:View.VISIBLE);
   boolean visual=m.tooth||m.crystal||m.pair>=0;
   int value;
-  if(m.consensus){
+  if(m.fieldHint>=0){
+   value=Math.round(100*m.referenceSimilarity);
+   details="Similarity to a labelled mineral photo. This is a tentative comparison. Colour, lighting and the surrounding rock can all affect it.";
+   visual=true;
+  }else if(m.consensus){
    value=Math.round((m.expanded?m.referenceSimilarity:m.similarity)*100);
    details="Two rankings agree on this suggestion. The percentage measures visual similarity to the closest photo of this label. Try another angle.";
    visual=true;
@@ -104,7 +110,38 @@ final class ResultCard {
    .setNeutralButton("Wikipedia ↗",(d,i)->open(c.name))
    .setNegativeButton("Back",(d,i)->compare()).show();
  }
+ void options(String first,String second){
+  clear();
+  alternatives=new String[]{first,second};
+  a.state.setText("UNCERTAIN · COMPARE");
+  a.name.setText(first+" or "+second+"?");
+  a.hint.setVisibility(View.GONE);
+  wiki.setText("Compare features");wiki.setVisibility(View.VISIBLE);
+ }
+ static String clue(String label){
+  switch(label){
+   case "Quartz":return "Look for six-sided crystals ending in points. Broken surfaces often curve.";
+   case "Amethyst":return "Purple quartz. Look for pointed tips and bands of colour inside individual crystals.";
+   case "Fluorite":return "Look for cubes, flat square faces or triangular cleavage surfaces. Colour varies widely.";
+   case "Calcite":return "Watch for slanted, box-like cleavage or pointed dogtooth crystals.";
+   case "Jasper":return "Usually opaque with a fine grain. Patterns may be mottled, streaked or broken into angular patches.";
+   case "Agate":return "Look for curved bands and translucent edges when backlit.";
+   case "Pyrite":return "Pale brass-coloured, often with fine parallel lines across cube faces.";
+   case "Chalcopyrite":return "Typically a deeper brass yellow with patches of iridescent tarnish.";
+   case "Malachite":return "Look for alternating light and dark green bands or rounded growths.";
+   case "Gypsum":return "Look for transparent blades, layered sheets or a silky fibrous texture.";
+   default:return "Compare the shape of individual crystals, their edges and surface lustre in daylight.";
+  }
+ }
  void learn(){
+  if(alternatives!=null){
+   String[] pair=alternatives;
+   new AlertDialog.Builder(a).setTitle("Compare features")
+    .setMessage(pair[0]+"\n"+clue(pair[0])+"\n\n"+pair[1]+"\n"+clue(pair[1])+"\n\nBoth are visual leads. Other minerals can look similar.")
+    .setPositiveButton("Wikipedia ↗",(d,i)->new AlertDialog.Builder(a).setItems(pair,(v,j)->open(pair[j])).show())
+    .setNegativeButton("Close",null).show();
+   return;
+  }
   if(current==null)return;
   String[] choices=current.split(" [+] ");
   if(choices.length==1){open(choices[0]);return;}

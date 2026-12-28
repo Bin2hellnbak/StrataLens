@@ -202,7 +202,81 @@ final class Matcher {
   }
   m.consensus=true;m.expanded=true;m.referenceSimilarity=nearest[k];
  }
+ // A second classifier for common natural specimens. Archive scores and hold
+ // thresholds stay independent of these more permissive comparison results.
+ int[] naturalIds,fieldIds,naturalCounts;
+ private int[] focusIds;
+ private float[] naturalRefs,naturalWeights,centres,fieldRefs;
+ void loadNatural(InputStream in)throws IOException{
+  try(DataInputStream d=new DataInputStream(new BufferedInputStream(in))){
+   int n=d.readInt(),count=d.readInt();
+   if(n<2||n>names.length||count<1||count>20000)throw new IOException("Invalid natural index");
+   focusIds=new int[n];naturalCounts=new int[names.length];
+   for(int i=0;i<n;i++)focusIds[i]=readId(d);
+   naturalWeights=unpack(d,n*D);centres=unpack(d,n*D);
+   naturalIds=new int[count];
+   for(int i=0;i<count;i++)naturalCounts[naturalIds[i]=readId(d)]++;
+   naturalRefs=unpack(d,count*D);
+   int p=d.readInt();
+   if(p<0||p>1000)throw new IOException("Invalid field index");
+   fieldIds=new int[p];fieldRefs=new float[p*3*D];
+   for(int i=0;i<p;i++){
+    naturalCounts[fieldIds[i]=readId(d)]++;
+    System.arraycopy(unpack(d,3*D),0,fieldRefs,i*3*D,3*D);
+   }
+  }
+ }
+ private int readId(DataInputStream d)throws IOException{
+  int k=d.readInt();
+  if(k<0||k>=names.length)throw new IOException("Invalid archive label");
+  return k;
+ }
+ private void field(float[] x,Match m){
+  if(naturalRefs==null||names[m.top[0]].startsWith("Fossil"))return;
+  float[] field=new float[names.length];
+  int best=0;
+  for(int i=0;i<fieldIds.length;i++){
+   int k=fieldIds[i];
+   for(int j=0;j<3;j++)field[k]=Math.max(field[k],dot(x,fieldRefs,(3*i+j)*D));
+   if(field[k]>field[best])best=k;
+  }
+  float runner=0;
+  for(int i=0;i<field.length;i++)if(i!=best)runner=Math.max(runner,field[i]);
+  m.fieldSimilarity=field[best];
+  if(field[best]>=.84f&&field[best]-runner>=.05f){
+   m.fieldHint=best;m.referenceSimilarity=Math.min(1,field[best]);return;
+  }
+ }
+ private void natural(float[] x,float[] near,float[] base,Match m){
+  if(naturalRefs==null||names[m.top[0]].startsWith("Fossil"))return;
+  for(int i=0;i<naturalIds.length;i++){
+   int k=naturalIds[i];near[k]=Math.max(near[k],dot(x,naturalRefs,i*D));
+  }
+  float first=-2,second=-2,weight=0;
+  int id=-1;
+  for(int i=0;i<focusIds.length;i++){
+   int k=focusIds[i];
+   float v=dot(x,naturalWeights,i*D);
+   float score=.65f*v+.15f*dot(x,centres,i*D)+.20f*near[k];
+   if(score>first){second=first;first=score;id=k;weight=v;}
+   else second=Math.max(second,score);
+  }
+  float margin=first-second;
+  float gap=m.score-base[id];
+  if(names[id].equals("Agate"))return;
+  if(weight>=.165f&&margin>=.065f&&first>=.30f&&gap<=.010f&&near[id]>=.54f){
+   m.fieldHint=id;m.referenceSimilarity=Math.min(1,near[id]);return;
+  }
+  // Alternative comparisons never qualify for a single result or auto hold.
+  if(weight>=.12f&&first>=.26f&&margin>=.032f&&gap<=.025f&&near[id]>=.5f){
+   m.compareFirst=id;
+   m.compareSecond=m.top[0]==id?m.top[1]:m.top[0];
+   if(names[m.compareSecond].startsWith("Fossil"))m.compareFirst=m.compareSecond=-1;
+  }
+ }
  static class Match {
+  float fieldSimilarity;
+  int fieldHint=-1,compareFirst=-1,compareSecond=-1;
   int[] top={-1,-1,-1};
   float similarity,margin,score;
   float referenceSimilarity;
@@ -213,7 +287,7 @@ final class Matcher {
   float gypsumEvidence;
   boolean tentative;
   int supportingPhotos;
-  boolean strong(){return (crystal||tooth)?!tentative:similarity>=.42f && margin>=.085f && score>=.34f;}
+  boolean strong(){return fieldHint<0&&compareFirst<0&&((crystal||tooth)?!tentative:similarity>=.42f && margin>=.085f && score>=.34f);}
  }
  Match predict(float[] x){
   for(int offset=0;offset<D;offset+=384){
@@ -244,6 +318,8 @@ final class Matcher {
   result.margin=result.score-scores[top[1]];
   float nearestBase=0;
   for(float v:sim)nearestBase=Math.max(nearestBase,v);
+  field(x,result);
+  if(result.fieldHint>=0)return result;
   coast(x,nearestBase,result);
   if(result.shore)return result;
   association(x,nearestBase,result);
@@ -288,6 +364,8 @@ final class Matcher {
   }
   if(!result.strong()&&!result.crystal&&!result.consensus&&result.supportingPhotos<6)
    mineralHint(x,sim,result,distances,neighbors);
+  if(!result.strong()&&!result.crystal&&!result.consensus&&result.supportingPhotos<6)
+   natural(x,sim,scores,result);
   return result;
  }
 }

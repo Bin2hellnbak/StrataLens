@@ -16,6 +16,7 @@ public class TaxaTest {
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadShore(new FileInputStream("assets/shore.dat"));
   m.loadMinerals(new FileInputStream("assets/minerals.dat"));
+  m.loadNatural(new FileInputStream("assets/natural.dat"));
   try(DataInputStream d=new DataInputStream(new BufferedInputStream(new FileInputStream(args[0])))){
    while(d.available()>0){
     String expected=d.readUTF();

@@ -40,6 +40,14 @@ public class CameraTest {
   assertEquals("UNCERTAIN · VISUAL SIMILARITY",a.state.getText().toString());
   assertEquals(73,a.resultCard.target);
   m.consensus=false;m.expanded=false;
+  m.compareFirst=k;m.compareSecond=1;
+  a.show(m,first);a.show(m,second);
+  assertFalse(a.paused);assertEquals("UNCERTAIN · COMPARE",a.state.getText().toString());
+  assertEquals(View.GONE,a.resultCard.percent.getVisibility());
+  m.compareFirst=-1;m.compareSecond=-1;m.fieldHint=k;m.referenceSimilarity=.64f;
+  a.show(m,first);a.show(m,second);
+  assertFalse(a.paused);assertEquals(64,a.resultCard.target);
+  m.fieldHint=-1;
   m.margin=.2f;
   a.show(m,first);assertFalse(a.paused);
   a.show(null,first);a.show(null,second);
@@ -201,6 +209,37 @@ public class CameraTest {
   assertEquals(38,a.engine.matcher.shoreCount);
   assertEquals(1199,a.engine.matcher.extraLabels.length);
   assertEquals("Creedite",Main.displayName("Credit"));
+  String examples=System.getProperty("field.crystals");
+  if(examples!=null){
+   for(String key:new String[]{"scot_0","british_0","Amethyst_0","Fluorite_0","Fluorite_11","a14_4","a10_8","a6_7","a8_6","a8_7","scot_3"}){
+    Bitmap frame=BitmapFactory.decodeFile(examples+"/"+key+".jpg");
+    int side=Math.min(frame.getWidth(),frame.getHeight());
+    for(float scale:new float[]{1f,.78f}){
+     Bitmap input=Bitmap.createScaledBitmap(a.square(frame,Math.round(side*scale)),224,224,true);
+     Matcher.Match m=a.engine.scan(input);
+     a.paused=true;a.show(m);
+     System.out.println("CRYSTAL "+key+" "+scale+" => "+a.name.getText()+" ["+a.state.getText()+"]");
+     String label=a.name.getText().toString();
+     if(key.equals("scot_0")||key.equals("a14_4")||key.equals("a8_6"))assertTrue(label.contains("Quartz"));
+     if(key.equals("Amethyst_0")||key.equals("a10_8")||key.equals("scot_3"))assertTrue(label.contains("Amethyst"));
+     if(key.startsWith("Fluorite_"))assertEquals("Fluorite",label);
+     if(key.equals("british_0")||key.equals("a6_7"))assertEquals("Jasper",label);
+     if(key.equals("a8_7"))assertEquals("No clear match",label);
+     if(scale==1f){
+      // Stress probe only. This cannot reproduce optics, screen moire or sensor noise.
+      Bitmap display=Bitmap.createBitmap(224,224,Bitmap.Config.ARGB_8888);
+      Canvas canvas=new Canvas(display);canvas.drawColor(0xff15151a);
+      canvas.rotate(3,112,112);
+      ColorMatrix color=new ColorMatrix();color.setSaturation(1.5f);
+      Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+      paint.setColorFilter(new ColorMatrixColorFilter(color));
+      canvas.drawBitmap(input,null,new Rect(6,7,218,219),paint);
+      a.show(a.engine.scan(display));
+      System.out.println("DISPLAY "+key+" => "+a.name.getText());
+     }
+    }
+   }
+  }
   String shore=System.getProperty("shore");
   if(shore!=null){
    String palm="Fossil palm fruit (Nypa)";

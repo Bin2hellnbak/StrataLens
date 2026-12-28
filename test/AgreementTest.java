@@ -10,6 +10,7 @@ public class AgreementTest {
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadShore(new FileInputStream("assets/shore.dat"));
   m.loadMinerals(new FileInputStream("assets/minerals.dat"));
+  m.loadNatural(new FileInputStream("assets/natural.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   for(String file:args){
    int n=0,hints=0,right=0,mal=0,hits=0,falseMal=0,strongMal=0;

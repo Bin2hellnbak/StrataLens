@@ -31,12 +31,14 @@ final class Engine {
   matcher.loadTeeth(c.getAssets().open("teeth.dat"));
   matcher.loadShore(c.getAssets().open("shore.dat"));
   matcher.loadMinerals(c.getAssets().open("minerals.dat"));
+  matcher.loadNatural(c.getAssets().open("natural.dat"));
   matcher.loadPairs(c.getAssets().open("pairs.dat"));
   matcher.loadCrystals(c.getAssets().open("selenite.dat"));
  }
  Matcher.Match scan(Bitmap frame)throws Exception{
   Matcher.Match full=run(Bitmap.createScaledBitmap(frame,224,224,true));
-  if(full==null||full.pair>=0||full.tooth||Thread.currentThread().isInterrupted())return full;
+  // A broad gypsum suggestion still needs a second look for the selenite variety.
+  if(full==null||(full.fieldHint>=0&&!matcher.names[full.fieldHint].equals("Gypsum"))||full.pair>=0||full.tooth||Thread.currentThread().isInterrupted())return full;
   // A landscape gypsum image can still resolve to the selenite variety
   // when viewed upright. Preserve the parent label for any other result.
   boolean refineGypsum=full.strong()&&frame.getWidth()>frame.getHeight()&&matcher.names[full.top[0]].equals("Gypsum");
@@ -45,6 +47,15 @@ final class Engine {
   // Exclude outer background and the hand at the base for a second look.
   int w=frame.getWidth(),h=frame.getHeight();
   if(w<64||h<64)return full;
+  // When the frame resembles a field photo, check a square crop without
+  // the surrounding hand or display border. Require a close reference hit.
+  if(w==h&&full.fieldSimilarity>=.60f&&full.fieldHint<0&&!full.consensus&&
+     full.supportingPhotos<6&&!full.crystal&&!Thread.currentThread().isInterrupted()){
+   int inset=w/8;
+   Bitmap centre=Bitmap.createBitmap(frame,inset,inset,w-2*inset,w-2*inset);
+   Matcher.Match crop=run(Bitmap.createScaledBitmap(centre,224,224,true));
+   if(crop!=null&&crop.fieldHint>=0&&crop.fieldSimilarity>=.84f)return crop;
+  }
   Bitmap detail;
   if(w>h){
    android.graphics.Matrix rotate=new android.graphics.Matrix();rotate.setRotate(-90);
@@ -56,7 +67,10 @@ final class Engine {
   if(inner!=null){
    if(refineGypsum&&!inner.crystal)return full;
    if(inner.crystal&&((w<=h&&full.gypsumEvidence<.20f)||matcher.names[full.top[0]].startsWith("Fossil · ")))return full;
+   if(full.fieldHint>=0&&!inner.crystal)return full;
    if(inner.pair>=0||inner.strong())return inner;
+   if(inner.fieldHint>=0&&!full.consensus&&full.supportingPhotos<6&&!full.crystal&&
+     (inner.fieldHint==full.compareFirst||inner.fieldHint==full.top[0]))return inner;
   }
   return full;
  }

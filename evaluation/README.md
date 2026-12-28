@@ -54,3 +54,27 @@ Of 2,000 candidate photos, 1,999 across 404 archive labels remained after screen
 | v0.14 | 53 | 22 | 26 | 5 | 1893 |
 
 Both versions ranked the exact archive label first 450 times. Of 106 suggestions from v0.14, 79 agreed with the archive. That is 74.5% among suggestions and just 4.0% of all photos. The 13 additional correct hints are encouraging, but this sample does not rule out added false suggestions in other collections. In particular the 22 strong mismatches warrant further work on automatic holds. Compound responses count as disagreements even when they contain the target mineral.
+
+## v0.15 common minerals and offline comparisons
+
+A separate classifier covers 21 common natural mineral labels. It combines a ridge classifier (65%), class centroid (15%) and nearest example (20%). The first two were fitted from the base library and both expansions. They use centred DINOv2 features and L2-normalised weights with regularisation 3. The app stores quantised features and weights locally. Original labels remain in the wider index. Added 28 multi-view field comparisons from [Field.tsv](../assets/Field.tsv), with credits in [Credits.txt](../assets/Credits.txt). A close field reference can take priority over an existing automatic hold. New single-name suggestions always show visual similarity and remain tentative. A two-name comparison does not identify a specimen or freeze the preview.
+
+The 1,869 additional MineralImage5K archive records use the same noncommercial licence as the earlier mineral batches. The sampler excluded previously sampled specimen directories, shuffled sorted paths with seed 571, and took at most 180 per label, one per folder. Every fourth record was reserved for evaluation. A 0.96 similarity filter removed 34 possible overlaps, including gypsum specialist references. This left 1,376 added training records in [Natural.tsv](../assets/Natural.tsv) and 459 evaluation records in [natural.tsv](natural.tsv). These are development and regression results. Thresholds were revised after inspecting preliminary outputs. Shared collections and photographers limit generalisation.
+
+| Photo batch | v0.14 correct / wrong | v0.15 correct / wrong | Two options, includes label / misses | Blank |
+| --- | ---: | ---: | ---: | ---: |
+| Common minerals, 459 | 16 / 16 | 41 / 19 | 37 / 2 | 360 |
+| Museum, 1,197 | 42 / 9 | 54 / 11 | 16 / 12 | 1104 |
+| Validation, 596 | 27 / 6 | 33 / 8 | 10 / 2 | 543 |
+| Previous fresh set, 1,999 | 79 / 27 | 103 / 29 | 29 / 22 | 1816 |
+| Older mixed, 2,477 | 567 / 21 | 576 / 23 | 25 / 10 | 1843 |
+| Green minerals, 185 | 4 / 0 | 4 / 0 | 4 / 0 | 177 |
+| Unrelated controls, 200 | 0 / 0 | 0 / 0 | 0 / 0 | 200 |
+
+For the script's single-name counts add correctStrong, correctHints and correctField, and similarly for wrong suggestions. The last two columns record two-choice comparisons separately. Of the 459 common-mineral images, the original top choice agreed with the exact label on 90. Of 60 single-name outputs, 41 agreed. The camera crop and frame stabilisation are outside these vector replays. In particular the script cannot measure how often a strong result will lock on a real phone.
+
+### Photo tests
+
+CameraTest accepts the JVM property field.crystals pointing to a local directory of labelled examples. It checks square and tighter crops, then probes a rotated, more saturated image surrounded by a narrow border. These probes are simulations. They do not reproduce a physical display, the uploaded screenshots, phone optics or moiré. scot_0 is the [Scottish quartz photo](https://www.thestonecircle.co.uk/post/5-types-of-crystals-can-you-find-in-scotland) and is excluded from the new field references. The reference set includes the [Gem-A jasper](https://gem-a.com/gem-hub/british-gems-what-gemstones-can-be-found-in-great-britain/) and two Wikimedia fluorite photos. They test retrieval of known examples. They do not establish accuracy on unfamiliar fluorite or jasper.
+
+All ten specimen examples included the intended name at both ordinary crops. The two-choice UI was needed for the tighter Scottish quartz and amethyst crops. With the simulated display distortion, eight returned the intended name. The Gem-A jasper and one green fluorite went unanswered. The unrelated portrait remained unanswered. This small check includes indexed reference photos and is not an accuracy estimate.

@@ -15,14 +15,15 @@ def folders(rows):
     return result
 
 training = records("assets/Minerals.tsv")
-reference_dirs = folders(training)
+natural = records("assets/Natural.tsv")
+reference_dirs = folders(training + natural)
 seen = set()
-for name in ("museum", "validation", "fresh"):
+for name in ("museum", "validation", "fresh", "natural"):
     test_dirs = folders(records(f"evaluation/{name}.tsv"))
     require(not test_dirs & reference_dirs, f"Training specimen in {name}")
     # The first two v0.13 manifests share two folders. Keep them intact for
     # version comparisons but never count those as fresh specimens.
-    if name == "fresh":
+    if name in ("fresh","natural"):
         require(not test_dirs & seen, "Reused evaluation specimen")
     seen.update(test_dirs)
 
@@ -38,4 +39,20 @@ with open("assets/minerals.dat", "rb") as f:
         index, = unpack(">i", f.read(4))
         require(0 <= index < n and names[index] == name, f"Wrong class for {path}")
     require(len(f.read()) == count * 768, "Wrong feature block size")
-print(f"Checked {count} added mineral references against {len(seen)} evaluation folders")
+with open("assets/natural.dat","rb") as f:
+    n, size = unpack(">ii",f.read(8))
+    require(size == len(natural), "Natural record count mismatch")
+    focus = set(unpack(f">{n}i", f.read(4*n)))
+    require(len(focus) == n, "Duplicate focus labels")
+    f.seek(2*n*768,1)
+    for name, path in natural:
+        index, = unpack(">i",f.read(4))
+        require(index in focus and names[index] == name, f"Wrong natural class for {path}")
+    f.seek(size*768,1)
+    field = records("assets/Field.tsv")
+    require(unpack(">i",f.read(4))[0] == len(field), "Field record count mismatch")
+    for name, key, url in field:
+        index, = unpack(">i",f.read(4))
+        require(names[index] == name and len(f.read(3*768)) == 3*768, f"Invalid field entry {key}")
+    require(not f.read(1), "Trailing field data")
+print(f"Checked {count + size} added mineral references against {len(seen)} evaluation folders")

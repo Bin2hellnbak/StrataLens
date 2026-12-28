@@ -13,8 +13,9 @@ public final class Benchmark {
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   m.loadShore(new FileInputStream("assets/shore.dat"));
   m.loadMinerals(new FileInputStream("assets/minerals.dat"));
+  m.loadNatural(new FileInputStream("assets/natural.dat"));
   for(String path:argv){
-   int broad=0,total=0,correct=0,wrong=0,hints=0,badHints=0,top=0;
+   int pairs=0,bothMiss=0,added=0,missed=0,broad=0,total=0,correct=0,wrong=0,hints=0,badHints=0,top=0;
    String manifest=path.replaceFirst("[.]bin[.]gz$",".tsv");
    List<String> rows=java.nio.file.Files.readAllLines(java.nio.file.Paths.get(manifest));
    InputStream input=new FileInputStream(path);
@@ -32,12 +33,20 @@ public final class Benchmark {
      boolean accept=v.pair>=0||(v.strong()&&m.counts[k]>=5);
      boolean hint=!accept&&(v.crystal||v.tooth||v.consensus||v.supportingPhotos>=6);
      if((accept||hint)&&actual==-2&&v.pair<0&&m.names[k].equals("Fossil · Decapod")){broad++;continue;}
+     if(v.fieldHint>=0){
+      if(accept||hint)throw new AssertionError("Overlapping suggestions");
+      if(v.fieldHint==actual)added++;else missed++;
+     }
+     if(v.compareFirst>=0){
+      if(accept||hint||v.fieldHint>=0)throw new AssertionError("Overlapping comparisons");
+      if(v.compareFirst==actual||v.compareSecond==actual)pairs++;else bothMiss++;
+     }
      if(accept){if(ok)correct++;else wrong++;}
      if(hint){if(ok)hints++;else badHints++;}
     }
    }
    if(total!=rows.size())throw new IOException("Mismatched count");
-   System.out.printf(Locale.ROOT,"%s,%d,%d,%d,%d,%d,%d,%d,%d%n",new File(path).getName(),total,top,correct,wrong,hints,badHints,broad,total-correct-wrong-hints-badHints-broad);
+   System.out.printf(Locale.ROOT,"%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d%n",new File(path).getName(),total,top,correct,wrong,hints,badHints,broad,total-correct-wrong-hints-badHints-broad-added-missed-pairs-bothMiss,added,missed,pairs,bothMiss);
   }
  }
 }

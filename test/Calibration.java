@@ -9,6 +9,7 @@ public class Calibration {
   m.loadPairs(new FileInputStream("assets/pairs.dat"));
   m.loadShore(new FileInputStream("assets/shore.dat"));
   m.loadMinerals(new FileInputStream("assets/minerals.dat"));
+  m.loadNatural(new FileInputStream("assets/natural.dat"));
   m.loadCrystals(new FileInputStream("assets/selenite.dat"));
   int[][] totals=new int[6][2];
   for(String file:args)try(DataInputStream d=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))){
