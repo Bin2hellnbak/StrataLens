@@ -1,1 +1,1 @@
-Checks for new versions when you open StrataLens. No scheduled jobs, analytics or background downloads. Future updates can reuse the model and reference library already on your phone.
+Edge-to-edge camera with hidden system bars. Adds 69 natural gypsum and selenite references and a tighter second look for narrow crystals. Tentative selenite matches are marked uncertain. Swipe from the edge to reveal navigation.

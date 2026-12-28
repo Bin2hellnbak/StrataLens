@@ -27,6 +27,25 @@ final class Engine {
    session=env.createSession(file.getPath(),opt);
   }
   matcher=new Matcher(c.getAssets().open("index.bin"));
+  matcher.loadCrystals(c.getAssets().open("selenite.dat"));
+ }
+ Matcher.Match scan(Bitmap frame)throws Exception{
+  Matcher.Match full=run(Bitmap.createScaledBitmap(frame,224,224,true));
+  if(full==null||full.strong()||Thread.currentThread().isInterrupted())return full;
+  // A slim specimen held vertically can occupy less than a third of the guide.
+  // Exclude outer background and the hand at the base for a second look.
+  int w=frame.getWidth(),h=frame.getHeight();
+  if(w<64||h<64)return full;
+  Bitmap detail;
+  if(w>h){
+   android.graphics.Matrix rotate=new android.graphics.Matrix();rotate.setRotate(-90);
+   detail=Bitmap.createBitmap(frame,0,0,w,h,rotate,true);
+  }else{
+   detail=Bitmap.createBitmap(frame,w*28/100,h*8/100,w*44/100,h*78/100);
+  }
+  Matcher.Match inner=run(Bitmap.createScaledBitmap(detail,224,224,true));
+  if(inner!=null&&(inner.strong()||(!full.crystal&&inner.crystal&&full.score<.39f)))return inner;
+  return full;
  }
  Matcher.Match run(Bitmap frame)throws Exception{
   int size=224*224;

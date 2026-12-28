@@ -1,0 +1,71 @@
+Additional visual features for crystalline gypsum. Embeddings derived from natural specimens and transformed inputs. No extra photos distributed. MineralImage5K sources use the index terms described in Credits. Wikimedia Commons entries list the source, author and license.
+
+7 gypsum mineral_images/data/1_syst/00000/1_7361/1_7361_gypsum_1_bor.JPG
+10 gypsum mineral_images/data/1_syst/10000/1_10775/1_10775_gypsum_db_w.jpg
+11 gypsum mineral_images/data/1_syst/10000/1_11077/1_11077_gypsum_1_bor.JPG
+14 gypsum mineral_images/data/1_syst/10000/1_11926/1_11926_gypsum_1_bor.JPG
+18 gypsum mineral_images/data/1_syst/10000/1_13730/1_13730_gypsum_1_bor.JPG
+19 gypsum mineral_images/data/1_syst/10000/1_13735/1_13735_gypsum_1_bor.JPG
+20 gypsum mineral_images/data/1_syst/10000/1_13738/1_13738_gypsum_1_bor.JPG
+24 gypsum mineral_images/data/1_syst/10000/1_16300/1_16300_gypsum_1_bor.JPG
+25 gypsum mineral_images/data/1_syst/10000/1_16307/1_16307_gypsum_3_bor.JPG
+26 gypsum mineral_images/data/1_syst/10000/1_16308/1_16308_gypsum_1_bor.JPG
+28 gypsum mineral_images/data/1_syst/10000/1_18985/1_18985_gypsum_1_bor.JPG
+34 gypsum mineral_images/data/1_syst/20000/1_29818/1_29818_gypsum_1_bor.JPG
+39 gypsum mineral_images/data/1_syst/20000/1_29949/1_29949_gypsum_1_bor.JPG
+48 gypsum mineral_images/data/1_syst/30000/1_35202/1_35202_gypsum_1_bor.JPG
+52 gypsum mineral_images/data/1_syst/30000/1_35825/1_35825_gypsum_1_bor.JPG
+54 gypsum mineral_images/data/1_syst/30000/1_35986/1_35986_gypsum_1_bor.JPG
+56 gypsum mineral_images/data/1_syst/30000/1_35988/1_35988_gypsum_1_bor.JPG
+57 gypsum mineral_images/data/1_syst/30000/1_35989/1_35989_gypsum_1_bor.JPG
+58 gypsum mineral_images/data/1_syst/30000/1_35992/1_35992_gypsum_1_bor.JPG
+63 gypsum mineral_images/data/1_syst/30000/1_37519/1_37519_gypsum_1_bor.JPG
+64 gypsum mineral_images/data/1_syst/30000/1_37520/1_37520_gypsum_1_bor.JPG
+65 gypsum mineral_images/data/1_syst/30000/1_37521/1_37521_gypsum_1_bor.JPG
+66 gypsum mineral_images/data/1_syst/30000/1_37523/1_37523_gypsum_1_bor.JPG
+72 gypsum mineral_images/data/1_syst/40000/1_42097/1_42097_gypsum_1_bor.JPG
+73 gypsum mineral_images/data/1_syst/40000/1_42100/1_42100_gypsum_1_bor.JPG
+78 gypsum mineral_images/data/1_syst/50000/1_52871/FMM_1_52871.JPG
+79 gypsum mineral_images/data/1_syst/50000/1_54959/1_54959_w.jpg
+84 gypsum mineral_images/data/1_syst/50000/1_57750/1_57750_gypsum_1_bor.JPG
+85 gypsum mineral_images/data/1_syst/50000/1_57752/1_57752_gypsum_1_bor.JPG
+86 gypsum mineral_images/data/1_syst/50000/1_57753/1_57753_gypsum_1_bor.JPG
+88 gypsum mineral_images/data/1_syst/60000/1_61676/1_61676.jpg
+98 gypsum mineral_images/data/1_syst/70000/1_78083/1_78083.jpg
+101 gypsum mineral_images/data/1_syst/80000/1_87162/1_87162.jpg
+102 gypsum mineral_images/data/1_syst/80000/1_87165/FMM_1_87165.JPG
+103 gypsum mineral_images/data/1_syst/80000/1_87177/FMM_1_87177.JPG
+106 gypsum mineral_images/data/4_cryst/4_4831/4_4831_1_gipsum.jpg
+107 gypsum mineral_images/data/4_cryst/4_4832/4_4832_1_gipsum.jpg
+123 gypsum mineral_images/data/7_stepanov/7_8414/FMM_7_8414.JPG
+126 gypsum mineral_images/data/2_mest/2_32975/FMM_2_32975.JPG
+128 gypsum mineral_images/data/3_op/3_1570/3_1570.jpg
+129 gypsum mineral_images/data/3_op/3_1572/3_1572.jpg
+131 gypsum mineral_images/data/3_op/3_2181/3_2181_1_gipsum.jpg
+134 gypsum mineral_images/data/3_op/3_2926/3_2926_Gypsum_mmm_3.jpg
+142 gypsum mineral_images/data/3_op/3_2939/3_2939_Gypsum_mmm_2.jpg
+143 gypsum mineral_images/data/3_op/3_2941/3_2941_Gypsum_mmm_2.jpg
+146 gypsum mineral_images/data/1_syst/10000/1_10367/FMM_1_10367.JPG
+148 gypsum mineral_images/data/1_syst/30000/1_31104/FMM_1_31104.JPG
+150 gypsum mineral_images/data/1_syst/30000/1_33368/FMM_1_33368.JPG
+151 gypsum mineral_images/data/1_syst/30000/1_38905/FMM_1_38905.JPG
+152 gypsum mineral_images/data/1_syst/40000/1_45732/FMM_1_45732.JPG
+155 gypsum mineral_images/data/1_syst/70000/1_76522/FMM_1_76522.JPG
+164 gypsum mineral_images/data/1_syst/70000/1_79892/FMM_1_79892.JPG
+165 gypsum mineral_images/data/1_syst/80000/1_80337/FMM_1_80337.JPG
+166 gypsum mineral_images/data/1_syst/80000/1_80338/FMM_1_80338.JPG
+169 gypsum mineral_images/data/1_syst/80000/1_81481/FMM_1_81481.JPG
+173 gypsum mineral_images/data/1_syst/80000/1_87176/1_87176_gypsum1_db.jpg
+174 gypsum mineral_images/data/1_syst/80000/1_87178/FMM_1_87178.JPG
+175 gypsum mineral_images/data/1_syst/80000/1_87179/FMM_1_87179.JPG
+177 gypsum mineral_images/data/1_syst/80000/1_87184/FMM_1_87184.JPG
+180 gypsum mineral_images/data/1_syst/80000/1_87193/FMM_1_87193.JPG
+File:6selenite1.jpg | Public domain | https://commons.wikimedia.org/wiki/File:6selenite1.jpg | No machine-readable author provided. Runningblader assumed (based on copyright claims).
+File:Gypse "fer de lance" 7100.1.1920.jpg | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Gypse_%22fer_de_lance%22_7100.1.1920.jpg | Géry PARENT
+File:Gypse (France).jpg | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gypse_(France).jpg | Parent Géry
+File:Gypsum-120190.jpg | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gypsum-120190.jpg | Robert M. Lavinsky
+File:Gypsum-24382.jpg | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gypsum-24382.jpg | Robert M. Lavinsky
+File:Gypsum-44448.jpg | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gypsum-44448.jpg | Robert M. Lavinsky
+File:Gypsum-LTH69A.JPG | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gypsum-LTH69A.JPG | Robert M. Lavinsky
+File:Lapis specularis.jpg | Public domain | https://commons.wikimedia.org/wiki/File:Lapis_specularis.jpg | Midir
+File:Selenite, dal noccioleta (GR) (coll. adalberto giazotto).jpg | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Selenite,_dal_noccioleta_(GR)_(coll._adalberto_giazotto).jpg | Sailko

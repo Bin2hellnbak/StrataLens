@@ -12,9 +12,15 @@ Tap the result panel and choose **Updates** to disable checks, check manually or
 
 The updater reconstructs the signed package from a small patch and installed assets. It checks the file digest, package name, version and signing certificate before handing the file to Android. If reuse fails, a separate prompt offers the full APK. The initial APK download is about 174 MiB. Patch sizes depend on the changes.
 
+## Camera in v0.3
+
+The preview extends behind both system bars. Swipe from an edge to show them temporarily. For a narrow crystal, hold it upright and center it in the guide. If the first view is inconclusive, the app checks a closer crop. For screen images, opening the original photo avoids reflections and display artifacts.
+
+The selenite classifier uses 69 additional gypsum specimens with multiple input orientations and backgrounds. In an internal Android photo-mode check it suggested selenite for 13 of 17 separate crystalline gypsum photos. Four remained uncertain. This set informed tuning and is too small to establish field accuracy. The suggestion cannot certify the variety or origin. See the [new source credits](assets/Selenite.txt).
+
 ## Identification limits
 
-The reference index covers 11,028 examples and 1,051 labels including 14 fossil groups. Many mineral labels have only a few examples. On 2,477 held-out images, 483 cleared the possible-match threshold and 474 of those had the correct label. The rest were uncertain or unclear. These internal results do not establish beach accuracy, species, composition or authenticity. Some archive names are translated.
+The reference index covers 11,097 examples and 1,051 labels including 14 fossil groups. Many mineral labels have only a few examples. In the version 0.2 benchmark on 2,477 held-out images, 483 cleared the possible-match threshold and 474 of those had the correct label. The rest were uncertain or unclear. These internal results do not establish beach accuracy, species, composition or authenticity. Some archive names are translated.
 
 Personal, noncommercial use. See [credits](assets/Credits.txt) and [collection attribution](assets/Fossils.tsv).
 

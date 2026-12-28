@@ -8,6 +8,23 @@ final class Matcher {
  final float[] mean, weights, refs;
  final int[] labels, counts;
  static final int D=768;
+ private float[] crystalWeights,crystalRefs;
+ private int selenite=-1;
+ int extra;
+ void loadCrystals(InputStream in)throws IOException{
+  try(DataInputStream data=new DataInputStream(new BufferedInputStream(in))){
+   extra=data.readInt();
+   int examples=data.readInt();
+   crystalWeights=read(data,D);
+   crystalRefs=read(data,D*examples);
+   for(int i=0;i<names.length;i++)if(names[i].equals("Gypsum Selenite")){
+    selenite=i;
+    names[i]="Selenite (gypsum)";
+    counts[i]+=extra;
+   }
+   if(selenite<0)throw new IOException("Missing label");
+  }
+ }
  Matcher(InputStream in) throws IOException {
   try(DataInputStream d=new DataInputStream(new BufferedInputStream(in,131072))){
    int n=d.readInt(),m=d.readInt();
@@ -27,7 +44,9 @@ final class Matcher {
  static class Match {
   int[] top={-1,-1,-1};
   float similarity,margin,score;
-  boolean strong(){return similarity>=.42f && margin>=.085f && score>=.34f;}
+  boolean crystal;
+  boolean tentative;
+  boolean strong(){return crystal?!tentative:similarity>=.42f && margin>=.085f && score>=.34f;}
  }
  Match predict(float[] x){
   for(int offset=0;offset<D;offset+=384){
@@ -49,6 +68,23 @@ final class Matcher {
    }
   }
   result.similarity=sim[top[0]];result.score=scores[top[0]];
-  result.margin=result.score-scores[top[1]];return result;
+  result.margin=result.score-scores[top[1]];
+  if(selenite>=0 && (!result.strong() || names[top[0]].equals("Gypsum"))){
+   float affinity=dot(x,crystalWeights,0);
+   if(affinity>=.32f){
+    float nearest=0;
+    for(int off=0;off<crystalRefs.length;off+=D)nearest=Math.max(nearest,dot(x,crystalRefs,off));
+    if(nearest>=.46f){
+     int old=top[0];
+     if(old!=selenite){
+      if(top[1]!=selenite)top[2]=top[1];
+      top[1]=old;top[0]=selenite;
+     }
+     result.crystal=true;
+     result.tentative=affinity<.42f || nearest<.48f;
+    }
+   }
+  }
+  return result;
  }
 }

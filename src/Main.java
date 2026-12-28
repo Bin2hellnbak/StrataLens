@@ -36,11 +36,48 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  void add(View v,int gravity,int width,int height,int margin){
   FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height,gravity);int m=dp(margin);p.setMargins(m,m,m,m);root.addView(v,p);
  }
+ void immersive(){
+  Window w=getWindow();
+  if(Build.VERSION.SDK_INT>=30){
+   w.setDecorFitsSystemWindows(false);
+   WindowInsetsController bars=w.getInsetsController();
+   if(bars!=null){
+    bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+    bars.hide(WindowInsets.Type.systemBars());
+   }
+  }else{
+   w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+     |View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+     |View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+  }
+ }
+ @Override public void onWindowFocusChanged(boolean focus){
+  super.onWindowFocusChanged(focus);if(focus)immersive();
+ }
+ void safeTop(View item,int inset){
+  FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)item.getLayoutParams();
+  int margin=Math.max(dp(18),inset+dp(6));
+  if(lp.topMargin!=margin){lp.topMargin=margin;item.setLayoutParams(lp);}
+ }
+ int previewWidth,previewHeight;
+ void fillPreview(){
+  if(previewWidth==0||root.getWidth()==0||root.getHeight()==0)return;
+  double scale=Math.max((double)root.getWidth()/previewWidth,(double)root.getHeight()/previewHeight);
+  int w=(int)Math.ceil(previewWidth*scale),h=(int)Math.ceil(previewHeight*scale);
+  if(view.getLayoutParams().width!=w||view.getLayoutParams().height!=h)
+   view.setLayoutParams(new FrameLayout.LayoutParams(w,h,Gravity.CENTER));
+ }
  @Override public void onCreate(Bundle saved){
   super.onCreate(saved);updates=new Updates(this);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  if(Build.VERSION.SDK_INT>=28){
+   WindowManager.LayoutParams params=getWindow().getAttributes();
+   params.layoutInDisplayCutoutMode=Build.VERSION.SDK_INT>=30?
+    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS:WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+   getWindow().setAttributes(params);
+  }
   root=new FrameLayout(this);root.setBackgroundColor(0xff081019);setContentView(root);
-  root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
+  immersive();
   view=new TextureView(this);add(view,Gravity.CENTER,-1,-1,0);view.setSurfaceTextureListener(this);
   still=new ImageView(this);still.setScaleType(ImageView.ScaleType.FIT_CENTER);still.setBackgroundColor(0xff081019);still.setVisibility(View.GONE);add(still,Gravity.CENTER,-1,-1,0);
   View guide=new View(this){
@@ -78,6 +115,13 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
     (d,i)->{if(i==0)action.performClick();else if(i==1)photo.performClick();else if(i==2)catalog();else if(i==3)kent();else updates.options();}).show());
   if(Build.VERSION.SDK_INT>=26)card.setTooltipText("Tap for options");
   add(card,Gravity.BOTTOM,-1,-2,16);
+  root.setOnApplyWindowInsetsListener((v,i)->{
+   int top=Build.VERSION.SDK_INT>=28&&i.getDisplayCutout()!=null?i.getDisplayCutout().getSafeInsetTop():0;
+   safeTop(light,top);safeTop(library,top);
+   return i;
+  });
+  root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->fillPreview());
+  root.requestApplyInsets();
   still.addOnLayoutChangeListener((v,l,t,r,bt,ol,ot,or,ob)->guide.invalidate());
   worker.execute(()->{try{
     Engine e=new Engine(getApplicationContext());engine=e;ui.post(()->{if(!paused)prompt();schedule();});
@@ -126,8 +170,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    int degrees=getWindowManager().getDefaultDisplay().getRotation()*90;
    int rot=(info.orientation-degrees+360)%360;camera.setDisplayOrientation(rot);
    int w=rot%180==0?best.width:best.height,h=rot%180==0?best.height:best.width;
-   double scale=Math.max((double)root.getWidth()/w,(double)(root.getHeight()-root.getPaddingBottom()-root.getPaddingTop())/h);
-   view.setLayoutParams(new FrameLayout.LayoutParams((int)Math.ceil(w*scale),(int)Math.ceil(h*scale),Gravity.CENTER));
+   previewWidth=w;previewHeight=h;fillPreview();
    camera.setPreviewTexture(view.getSurfaceTexture());camera.startPreview();prompt();schedule();
   }catch(Exception e){release();prompt();android.util.Log.w("StrataLens","Preview",e);}
  }
@@ -176,17 +219,21 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   int ticket=serial;busy=true;
   worker.execute(()->{
    try{
-    Matcher.Match result=engine.run(Bitmap.createScaledBitmap(b,224,224,true));
+    Matcher.Match result=engine.scan(b);
     ui.post(()->{busy=false;if(ticket==serial)show(result);schedule();});
    }catch(Throwable e){ui.post(()->{busy=false;if(ticket==serial)status("OFFLINE","Scan unavailable","Reopen StrataLens and try again.");});android.util.Log.e("StrataLens","Scan",e);}
   });
  }
  void show(Matcher.Match m){
-  if(m==null||m.similarity<.38f||m.score<.32f){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
+  if(m==null||(!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
   int k=m.top[0];repeats=k==last?repeats+1:1;last=k;
   if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
   String[] n=engine.matcher.names;
   boolean strong=m.strong()&&engine.matcher.counts[k]>=5;
+  if(m.crystal){
+   status(strong?"POSSIBLE MATCH":"UNCERTAIN  ·  SIMILAR TO",n[k],"Compare translucent blades and cleavage. Try a second angle.");
+   return;
+  }
   if(strong)status(n[k].startsWith("Fossil · ")?"POSSIBLE FOSSIL GROUP":"POSSIBLE MATCH",n[k].replace("Fossil · ",""),"Check a second angle to compare.");
   else status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);
  }
@@ -212,7 +259,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(engine==null){message("Loading references…");return;}
   Matcher m=engine.matcher;
   LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(22),dp(14),dp(22),0);
-  body.addView(label(m.names.length+" labels  ·  "+m.labels.length+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
+  body.addView(label(m.names.length+" labels  ·  "+(m.labels.length+m.extra)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
   EditText search=new EditText(this);search.setHint("Find a label");search.setSingleLine();body.addView(search);
   ListView list=new ListView(this);ArrayList<String> rows=new ArrayList<>();
   for(int i=0;i<m.names.length;i++)rows.add(m.names[i]+"  ·  "+m.counts[i]);
@@ -250,7 +297,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  }
  void credits(){
   StringBuilder t=new StringBuilder();
-  for(String f:new String[]{"Credits.txt","Fossils.tsv","Apache.txt","ORT.txt","ThirdParty.txt"}){
+  for(String f:new String[]{"Credits.txt","Selenite.txt","Fossils.tsv","Apache.txt","ORT.txt","ThirdParty.txt"}){
    try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(f)))){String line;while((line=r.readLine())!=null)t.append(line).append('\n');}catch(IOException ignored){}
   }
   new AlertDialog.Builder(this).setTitle("Sources & licenses").setMessage(t).setPositiveButton("Close",null).show();
