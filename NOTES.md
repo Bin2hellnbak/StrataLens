@@ -1,1 +1,1 @@
-Two consistent matches hold the frame and name automatically. A brief confirmation tap follows your system haptic settings. Tap Resume to scan again. Uncertain results keep scanning.
+Some uncertain scans now show a name when the classifier and at least six of the ten closest reference photos agree. These suggestions keep scanning without a freeze or haptic. Strong match thresholds are unchanged.

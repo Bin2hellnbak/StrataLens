@@ -87,6 +87,7 @@ final class Matcher {
   String comparison;
   boolean crystal;
   boolean tentative;
+  int supportingPhotos;
   boolean strong(){return crystal?!tentative:similarity>=.42f && margin>=.085f && score>=.34f;}
  }
  Match predict(float[] x){
@@ -97,8 +98,17 @@ final class Matcher {
    for(int j=offset;j<offset+384;j++)x[j]*=scale;
   }
   float[] sim=new float[names.length];Arrays.fill(sim,-2);
+  float[] distances=new float[10];Arrays.fill(distances,-2);
+  int[] neighbors=new int[10];Arrays.fill(neighbors,-1);
   for(int i=0;i<labels.length;i++){
-   int k=labels[i];sim[k]=Math.max(sim[k],dot(x,refs,i*D));
+   int k=labels[i];float similarity=dot(x,refs,i*D);
+   sim[k]=Math.max(sim[k],similarity);
+   if(similarity<=distances[9])continue;
+   int pos=9;
+   while(pos>0&&similarity>distances[pos-1]){
+    distances[pos]=distances[pos-1];neighbors[pos]=neighbors[pos-1];pos--;
+   }
+   distances[pos]=similarity;neighbors[pos]=k;
   }
   Match result=new Match();int[] top=result.top;
   float[] scores=new float[names.length];
@@ -129,6 +139,10 @@ final class Matcher {
      result.tentative=affinity<.42f || nearest<.48f;
     }
    }
+  }
+  // Reference agreement is a clue only. It never changes the lock threshold.
+  if(!result.crystal&&!result.strong()&&result.score>=.40f&&result.similarity>=.55f&&result.margin>=.015f){
+   for(int label:neighbors)if(label==top[0])result.supportingPhotos++;
   }
   return result;
  }

@@ -1,5 +1,7 @@
 # StrataLens
 
+
+[Recognition benchmarks and improvement tracker](UPGRADES.md)
 [Download the latest signed Android APK](https://github.com/Bin2hellnbak/StrataLens/releases/latest/download/StrataLens.apk) · [Release notes](https://github.com/Bin2hellnbak/StrataLens/releases/latest)
 
 Android 7 or later. Install v0.2 or later once to enable in-app updates. Keep your existing installation. The package ID and signing certificate are unchanged.

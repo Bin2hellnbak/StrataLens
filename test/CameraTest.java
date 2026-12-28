@@ -27,6 +27,12 @@ public class CameraTest {
   m.top=new int[]{k,1,2};m.similarity=.6f;m.score=.5f;m.margin=.01f;
   a.show(m,first);a.show(m,first);
   assertFalse(a.paused);
+  m.supportingPhotos=6;
+  a.show(m,first);a.show(m,second);
+  assertFalse(a.paused);
+  assertTrue(a.state.getText().toString().startsWith("UNCERTAIN"));
+  assertEquals(a.engine.matcher.names[k].replace("Fossil · ",""),a.name.getText().toString());
+  m.supportingPhotos=0;
   m.margin=.2f;
   a.show(m,first);assertFalse(a.paused);
   a.show(null,first);a.show(m,first);assertFalse(a.paused);

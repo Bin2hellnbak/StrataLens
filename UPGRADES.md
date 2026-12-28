@@ -1,0 +1,36 @@
+# StrataLens improvement tracker
+
+Record new reports here with the version, input type, expected result, observed result and how to reproduce it. Keep personal photos and device identifiers out of the public repository. Close recognition issues only after testing new specimens from separate sources.
+
+## Highest priority
+
+| Area | Evidence | Next check |
+| --- | --- | --- |
+| Natural malachite | The reported screen photo displayed Malachite. The user clarified the result likely appeared during capture. No confirmed freeze bug. Recognition of other samples remains weak. | Collect independent botryoidal, fibrous, massive and polished specimens. Compare chrysocolla, azurite, dioptase, green glass and coatings. Track misses and false matches separately. |
+| Unfamiliar minerals | The original 2,477-image benchmark ranked the right label first on 1,101 images. Only 187 of 1,128 in the museum subset ranked first. | Compare alternative on-device encoders and train on more diverse natural examples. Separate splits by specimen, source and photographer. |
+| Mixed minerals | The linked baryte plus calcite photo is a reference. Zero full pairs cleared the leave-one-out test on 265 museum examples. | Test separate crystal and matrix regions on unseen specimens. Include pyrite with calcite and isolated minerals as controls. |
+| Camera stability | A screenshot cannot measure detection time. A live label can precede a lock when the previous frame was weak or Resume was just tapped. | Test time to first label, missed locks and wrong locks on real moving sequences, including screen glare, moiré and difficult backgrounds. |
+| Fossils | Photo benchmark results do not establish beach performance. | Test worn fragments, modern shells, concretions and fossil casts from multiple coasts including UK sites. Keep comparisons worldwide. |
+
+## Device and coverage checks
+
+- Test narrow gypsum in hand, on screens and on natural backgrounds. The 13 of 17 result is a tuning check.
+- Check edge-to-edge preview, zoom, focus position, torch, single confirmation haptic, hold and Resume on a physical Galaxy S26 Ultra. Assess zoom and torch reset after Resume and measure heat, frame latency and memory.
+- Exercise actual Android installation permission, mobile data override, cancelled downloads and offline launches. Preserve foreground-only updates and offline scans.
+- Review low-count labels, synonyms, unverified translations and specimen provenance. Track source licences and avoid reusing test photos for training.
+
+## Release evidence
+
+### v0.7 · Reference agreement
+
+The new uncertain hint requires at least six of the ten closest reference photos to share the classifier's top label, score ≥ 0.40, similarity ≥ 0.55 and margin ≥ 0.015. It never promotes a result to automatic hold. Photos can be correlated. These counts are not confidence percentages.
+
+Single-view Java matcher check with the specialist indexes loaded, using test/AgreementTest.java. The general test set helped tune the rule. These results exclude camera framing, alternate crops and repeated frames.
+
+| Set | Additional hints | Correct hints | Strong correct malachite | Additional correct malachite |
+| --- | ---: | ---: | ---: | ---: |
+| 2,477 internal examples | 68 | 61 | 9 of 60 | 7 of 60 |
+| 185 further museum crops including 80 malachites | 0 | 0 | 3 of 80 | 0 of 80 |
+| 200 unrelated images | 0 | 0 | — | — |
+
+The new hints included zero incorrect malachite suggestions in these runs. Seven other hints were wrong. The additional museum set excluded the original selected filenames and pair references but may contain related specimens. Keep the weak museum result open.

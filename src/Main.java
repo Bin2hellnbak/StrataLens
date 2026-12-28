@@ -275,6 +275,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    return;
   }
   if(strong)status(n[k].startsWith("Fossil · ")?"POSSIBLE FOSSIL GROUP":"POSSIBLE MATCH",n[k].replace("Fossil · ",""),"Check a second angle to compare.");
+  else if(m.supportingPhotos>=6)status("UNCERTAIN  ·  SIMILAR TO",n[k].replace("Fossil · ",""),m.supportingPhotos+" of the 10 closest photos share this label. Check another angle.");
   else status("UNCERTAIN","Try another angle","Similar · "+n[k]+", "+n[m.top[1]]+", "+n[m.top[2]]);
  }
  @Override protected void onActivityResult(int req,int result,Intent data){
