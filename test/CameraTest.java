@@ -14,6 +14,43 @@ import java.io.*;
 @Config(sdk=34,qualifiers="w360dp-h780dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class CameraTest {
+ @Test public void automaticHoldAndResume()throws Exception{
+  RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
+  org.robolectric.android.controller.ActivityController<Main> controller=Robolectric.buildActivity(Main.class).setup();
+  Main a=controller.get();a.worker.submit(()->{}).get();
+  Shadows.shadowOf(Looper.getMainLooper()).idle();
+  Shadows.shadowOf(a.getApplication()).grantPermissions(android.Manifest.permission.CAMERA);
+  Bitmap first=Bitmap.createBitmap(300,600,Bitmap.Config.ARGB_8888);
+  Bitmap second=Bitmap.createBitmap(300,600,Bitmap.Config.ARGB_8888);
+  Matcher.Match m=new Matcher.Match();
+  int k=0;while(a.engine.matcher.counts[k]<5)k++;
+  m.top=new int[]{k,1,2};m.similarity=.6f;m.score=.5f;m.margin=.01f;
+  a.show(m,first);a.show(m,first);
+  assertFalse(a.paused);
+  m.margin=.2f;
+  a.show(m,first);assertFalse(a.paused);
+  a.show(null,first);a.show(m,first);assertFalse(a.paused);
+  assertNotEquals(HapticFeedbackConstants.CONFIRM,Shadows.shadowOf(a.card).lastHapticFeedbackPerformed());
+  a.previewBuffer=second;
+  a.show(m,second);
+  assertTrue(a.paused);assertNull(a.previewBuffer);
+  assertSame(second,((android.graphics.drawable.BitmapDrawable)a.still.getDrawable()).getBitmap());
+  assertEquals(HapticFeedbackConstants.CONFIRM,Shadows.shadowOf(a.card).lastHapticFeedbackPerformed());
+  assertEquals(a.engine.matcher.names[k].replace("Fossil · ",""),a.name.getText().toString());
+  assertEquals("Resume",a.action.getText().toString());
+  assertEquals(View.GONE,a.buttons.getChildAt(0).getVisibility());
+  controller.pause().resume();
+  assertTrue(a.paused);
+  a.action.performClick();
+  assertFalse(a.paused);assertNull(a.still.getDrawable());
+  a.show(m,first);a.show(m,first);assertFalse(a.paused);
+  Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+  m.pair=0;m.comparison="Baryte + calcite";
+  a.show(m,first);assertFalse(a.paused);
+  a.show(m,second);assertTrue(a.paused);
+  assertEquals("Baryte + calcite",a.name.getText().toString());
+  controller.pause().stop().destroy();
+ }
  void fingers(Main a,int action,int time,float span){
   MotionEvent.PointerProperties[] ids=new MotionEvent.PointerProperties[2];
   MotionEvent.PointerCoords[] points=new MotionEvent.PointerCoords[2];

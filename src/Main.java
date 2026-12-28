@@ -23,6 +23,9 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  CameraTouch touch;
  Camera camera; volatile Engine engine; boolean active,busy,torch,paused,asked,ready;
  String lastComparison;
+ boolean previousEligible;
+ long holdAfter;
+ Bitmap previewBuffer;
  int serial,last=-1,repeats;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  GradientDrawable box(int color,int radius){
@@ -198,40 +201,67 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
  public boolean onSurfaceTextureDestroyed(SurfaceTexture s){release();return true;}
  void schedule(){ui.removeCallbacks(scan);if(active&&!paused&&camera!=null&&engine!=null)ui.postDelayed(scan,350);}
  final Runnable scan=()->{
-  if(!ready||busy){schedule();return;}
-  float factor=224f/(root.getWidth()*.78f);
-  Bitmap b=view.getBitmap(Math.round(view.getWidth()*factor),Math.round(view.getHeight()*factor));
+  if(!ready||busy||touch.pinching||root.getWidth()==0){schedule();return;}
+  // Keep the exact preview that supplied the classifier crop. Never read the
+  // camera again to display a result after inference has completed.
+  if(previewBuffer==null||previewBuffer.getWidth()!=previewWidth||previewBuffer.getHeight()!=previewHeight)
+   previewBuffer=Bitmap.createBitmap(previewWidth,previewHeight,Bitmap.Config.ARGB_8888);
+  Bitmap b=view.getBitmap(previewBuffer);
   if(b!=null){
    Bitmap reduced=Bitmap.createScaledBitmap(b,22,Math.max(1,22*b.getHeight()/b.getWidth()),true);
-   panel.update(reduced);torchGlass.update(reduced);analyze(square(b,224));
+   panel.update(reduced);torchGlass.update(reduced);
+   int edge=Math.round(.78f*root.getWidth()*b.getWidth()/Math.max(1,view.getWidth()));
+   ready=false;
+   analyze(Bitmap.createScaledBitmap(square(b,edge),224,224,true),b);
   }else schedule();
  };
  Bitmap square(Bitmap b,int edge){
   int s=Math.min(edge,Math.min(b.getWidth(),b.getHeight()));
   return Bitmap.createBitmap(b,(b.getWidth()-s)/2,(b.getHeight()-s)/2,s,s);
  }
- void freeze(Bitmap b,boolean fromCamera){
-  paused=true;serial++;release();buttons.setVisibility(View.VISIBLE);library.setVisibility(View.VISIBLE);action.setText("Resume");light.setVisibility(View.GONE);
-  Bitmap image=fromCamera?square(b,Math.round(root.getWidth()*.78f)):b;
+ void displayFrame(Bitmap image,boolean automatic){
+  previewBuffer=null;
+  still.setScaleType(automatic?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
+  buttons.getChildAt(0).setVisibility(automatic?View.GONE:View.VISIBLE);
+  buttons.getChildAt(1).setVisibility(automatic?View.GONE:View.VISIBLE);
+  paused=true;serial++;release();buttons.setVisibility(View.VISIBLE);library.setVisibility(automatic?View.GONE:View.VISIBLE);action.setText("Resume");light.setVisibility(View.GONE);
   panel.update(Bitmap.createScaledBitmap(image,18,18,true));still.setImageBitmap(image);still.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();
+ }
+ void freeze(Bitmap b,boolean fromCamera){
+  Bitmap image=fromCamera?square(b,Math.round(root.getWidth()*.78f)):b;
+  displayFrame(image,false);
   status("OFFLINE","Comparing…","Looking for similar references.");
-  analyze(image);
+  analyze(image,null);
  }
  void resumeLive(){
+  holdAfter=SystemClock.uptimeMillis()+1800;
+  buttons.getChildAt(0).setVisibility(View.VISIBLE);
+  buttons.getChildAt(1).setVisibility(View.VISIBLE);
   paused=false;panel.update(null);serial++;still.setImageDrawable(null);still.setVisibility(View.GONE);light.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();askCamera();prompt();
  }
- void analyze(Bitmap b){
+ void analyze(Bitmap b,Bitmap source){
   int ticket=serial;busy=true;
   worker.execute(()->{
    try{
     Matcher.Match result=engine.scan(b);
-    ui.post(()->{busy=false;if(ticket==serial)show(result);schedule();});
-   }catch(Throwable e){ui.post(()->{busy=false;if(ticket==serial)status("OFFLINE","Scan unavailable","Reopen StrataLens and try again.");});android.util.Log.e("StrataLens","Scan",e);}
+    ui.post(()->{busy=false;if(ticket==serial)show(result,source);schedule();});
+   }catch(Throwable e){ui.post(()->{busy=false;if(ticket==serial)status("OFFLINE","Scan unavailable","Reopen StrataLens and try again.");schedule();});android.util.Log.e("StrataLens","Scan",e);}
   });
  }
- void show(Matcher.Match m){
+ void show(Matcher.Match m){show(m,null);}
+ void confirmMatch(){
+  card.performHapticFeedback(Build.VERSION.SDK_INT>=30?HapticFeedbackConstants.CONFIRM:HapticFeedbackConstants.VIRTUAL_KEY);
+ }
+ void show(Matcher.Match m,Bitmap source){
   if(m==null||(m.pair<0&&!m.crystal&&(m.similarity<.38f||m.score<.32f))){last=-1;repeats=0;status("UNCERTAIN","No clear match","Try soft light and a plain background.");return;}
   int k=m.pair>=0?engine.matcher.names.length+m.pair:m.top[0];repeats=k==last&&java.util.Objects.equals(lastComparison,m.comparison)?repeats+1:1;last=k;lastComparison=m.comparison;
+  boolean eligible=m.pair>=0||(m.strong()&&engine.matcher.counts[k]>=5);
+  boolean stable=eligible&&previousEligible&&repeats>=2;
+  previousEligible=eligible;
+  if(!paused&&source!=null&&stable&&active&&!touch.pinching&&!touch.pending&&SystemClock.uptimeMillis()>=holdAfter){
+   displayFrame(source,true);
+   confirmMatch();
+  }
   if(!paused&&repeats<2){status("SCANNING","Hold steady","Checking another frame.");return;}
   if(m.pair>=0){
    String label=m.comparison;
@@ -239,7 +269,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    return;
   }
   String[] n=engine.matcher.names;
-  boolean strong=m.strong()&&engine.matcher.counts[k]>=5;
+  boolean strong=eligible;
   if(m.crystal){
    status(strong?"POSSIBLE MATCH":"UNCERTAIN  ·  SIMILAR TO",n[k],"Compare translucent blades and cleavage. Try a second angle.");
    return;

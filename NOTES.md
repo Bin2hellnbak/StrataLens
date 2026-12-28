@@ -1,1 +1,1 @@
-Pinch to zoom in or out on the live camera. Tap a detail to focus, then continuous focus resumes automatically on supported phones. Zoom and focus indicators fade away.
+Two consistent matches hold the frame and name automatically. A brief confirmation tap follows your system haptic settings. Tap Resume to scan again. Uncertain results keep scanning.

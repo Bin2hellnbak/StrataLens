@@ -22,6 +22,8 @@ The comparison is conservative. In a leave-one-out check on the 265 museum examp
 
 ## Camera
 
+Two consecutive eligible scans of the same match hold the full preview and the label. The scanner releases the camera and requests a single Android confirmation haptic. The frame stays in memory during review. Tap Resume to reopen the camera. Automatic holds pause for 1.8 seconds after resuming so you can reframe. Manual photo mode and uncertain results do not trigger a confirmation.
+
 Pinch on the live preview to zoom between the minimum and maximum ratios reported by the active camera. A temporary badge shows the zoom. This uses the existing Android camera driver and does not switch between separate physical cameras. The scanner continues to compare the centre of the visible preview. Tap to focus on a detail. On devices with autofocus but no selectable focus areas the ring appears at the centre. Mint indicates a successful autofocus response and amber indicates a missed lock. The previous focus mode returns after about three seconds.
 
 The preview extends behind both system bars. Swipe from an edge to show them temporarily. For a narrow crystal, hold it upright and center it in the guide. If the first view is inconclusive, the app checks a closer crop. For screen images, opening the original photo avoids reflections and display artifacts.
