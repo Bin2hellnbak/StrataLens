@@ -56,3 +56,19 @@ with open("assets/natural.dat","rb") as f:
         require(names[index] == name and len(f.read(3*768)) == 3*768, f"Invalid field entry {key}")
     require(not f.read(1), "Trailing field data")
 print(f"Checked {count + size} added mineral references against {len(seen)} evaluation folders")
+
+# The perturbations are deliberately derived from evaluation records only.
+cases=set()
+for name in ("museum","validation","fresh","natural"):
+    cases.update(tuple(row) for row in records(f"evaluation/{name}.tsv"))
+stress=records("evaluation/stress.tsv")
+require(len(stress)==1098,"Unexpected stress size")
+groups=set()
+for i in range(0,len(stress),6):
+    key=tuple(stress[i][:2])
+    require(key in cases and key not in groups,"Stress source must be a unique evaluation record")
+    groups.add(key)
+    for j,kind in enumerate(("original","turned","zoom","dim","warm","screen")):
+        require(stress[i+j]==[*key,kind],f"Bad stress group {i}")
+require(sum(label=="Smoky Quartz" for label,_ in groups)==17,"Missing smoky quartz records")
+print(f"Checked {len(groups)} groups of six views")

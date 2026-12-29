@@ -285,9 +285,9 @@ final class Matcher {
   ToothIndex.Candidate[] choices;
   boolean crystal,tooth,shore,consensus,expanded;
   float gypsumEvidence;
-  boolean tentative;
+  boolean tentative,gypsumComparison;
   int supportingPhotos;
-  boolean strong(){return fieldHint<0&&compareFirst<0&&((crystal||tooth)?!tentative:similarity>=.42f && margin>=.085f && score>=.34f);}
+  boolean strong(){return (!crystal||referenceSimilarity>=.80f)&&fieldHint<0&&compareFirst<0&&((crystal||tooth)?!tentative:similarity>=.42f && margin>=.085f && score>=.34f);}
  }
  Match predict(float[] x){
   for(int offset=0;offset<D;offset+=384){
@@ -334,13 +334,25 @@ final class Matcher {
    if(affinity>=.42f&&!names[top[0]].startsWith("Fossil · ")){
     float nearest=0;
     for(int off=0;off<crystalRefs.length;off+=D)nearest=Math.max(nearest,dot(x,crystalRefs,off));
-    if(nearest>=.48f){
+    // A gypsum specialist can mistake other translucent crystals for selenite.
+    // Do not override an unrelated lead just because one crop resembles it.
+    boolean supported=names[top[0]].equals("Gypsum")||top[0]==selenite;
+    if(nearest>=.48f && !supported && nearest<.80f){
+     // Keep both interpretations visible. Never promote the specialist
+     // alone when the general classifier favours another mineral.
+     result.referenceSimilarity=nearest;
+     result.compareFirst=top[0];result.compareSecond=selenite;
+     result.gypsumComparison=true;
+     return result;
+    }
+    if(nearest>=.80f || (supported&&nearest>=.48f&&!result.strong())){
      int old=top[0];
      if(old!=selenite){
       if(top[1]!=selenite)top[2]=top[1];
       top[1]=old;top[0]=selenite;
      }
      result.crystal=true;
+     result.tentative=nearest<.80f||!supported;
      result.referenceSimilarity=nearest;
 
     }

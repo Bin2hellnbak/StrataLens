@@ -14,6 +14,37 @@ import java.io.*;
 @Config(sdk=34,qualifiers="w360dp-h780dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class CameraTest {
+ @Test public void weakSeleniteNeverHolds()throws Exception{
+  RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
+  org.robolectric.android.controller.ActivityController<Main> c=Robolectric.buildActivity(Main.class).setup();
+  Main a=c.get();a.worker.submit(()->{}).get();
+  Shadows.shadowOf(Looper.getMainLooper()).idle();
+  int k=java.util.Arrays.asList(a.engine.matcher.names).indexOf("Selenite (gypsum)");
+  assertTrue(k>=0);
+  Bitmap frame=Bitmap.createBitmap(224,224,Bitmap.Config.ARGB_8888);
+  for(int level=0;level<=255;level+=15){
+   frame.eraseColor(Color.rgb(level,level,level));
+   assertNull(a.engine.scan(frame));
+  }
+  Matcher.Match m=new Matcher.Match();
+  m.top=new int[]{k,1,2};m.crystal=true;m.similarity=.85f;m.margin=.3f;m.score=.7f;
+  a.holdAfter=0;
+  for(int level:new int[]{48,59,60,61,70,79}){
+   m.referenceSimilarity=level/100f;
+   for(int repeat=0;repeat<6;repeat++){
+    a.show(m,frame);
+    assertFalse(a.paused);assertFalse(a.previousEligible);
+   }
+   assertEquals(level,a.resultCard.target);
+   assertTrue(a.state.getText().toString().startsWith("UNCERTAIN"));
+   a.show(null,frame);
+  }
+  m.referenceSimilarity=.95f;m.tentative=true;
+  a.show(m,frame);a.show(m,frame);assertFalse(a.paused);
+  m.tentative=false;a.show(m,frame);assertFalse(a.paused);
+  a.show(m,frame);assertTrue(a.paused);
+  c.pause().stop().destroy();
+ }
  @Test public void automaticHoldAndResume()throws Exception{
   RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
   org.robolectric.android.controller.ActivityController<Main> controller=Robolectric.buildActivity(Main.class).setup();

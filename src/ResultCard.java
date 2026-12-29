@@ -129,7 +129,8 @@ final class ResultCard {
    case "Pyrite":return "Pale brass-coloured, often with fine parallel lines across cube faces.";
    case "Chalcopyrite":return "Typically a deeper brass yellow with patches of iridescent tarnish.";
    case "Malachite":return "Look for alternating light and dark green bands or rounded growths.";
-   case "Gypsum":return "Look for transparent blades, layered sheets or a silky fibrous texture.";
+   case "Smoky Quartz":return "Look for brown or grey colour within a six-sided prism with a pointed end. A warm light can make clear quartz look brown.";
+   case "Selenite (gypsum)":case "Gypsum":return "Look for transparent blades, layered sheets or a silky fibrous texture.";
    default:return "Compare the shape of individual crystals, their edges and surface lustre in daylight.";
   }
  }
@@ -162,6 +163,7 @@ final class ResultCard {
    case "nautiloid":title="Nautiloid";break;
    case "shipworm tubes":title="Shipworm";break;
    case "baryte": case "barite":title="Baryte";break;
+   case "smoky quartz":title="Smoky quartz";break;
    case "selenite (gypsum)":title="Selenite (mineral)";break;
    case "ammonite":title="Ammonoidea";break;
    case "belemnite":title="Belemnitida";break;

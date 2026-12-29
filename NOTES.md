@@ -1,1 +1,1 @@
-Fixes stretched camera previews on tall screens. Keeps the preview centred at its natural proportions when opening, resuming and zooming. Aligns tap focus, scan guide and held frames with the visible crop.
+Checks selenite against competing minerals before holding a result. Weak visual matches stay live. Adds offline comparison tips for smoky quartz and gypsum.

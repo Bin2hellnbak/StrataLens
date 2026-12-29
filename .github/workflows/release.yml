@@ -2,14 +2,48 @@ name: Android release
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: stratalens-release
+  group: stratalens-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  recognition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check reference separation and replay recognition cases
+        run: |
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          bash evaluation/run.sh
+      - name: Record recognition results
+        if: always()
+        run: |
+          if test -f out/qa/summary.md; then cat out/qa/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+  android-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test Android camera, matching, hold and updates
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bash evaluation/android.sh
   publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [recognition, android-tests]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

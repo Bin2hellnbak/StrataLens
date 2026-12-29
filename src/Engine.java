@@ -66,8 +66,28 @@ final class Engine {
   Matcher.Match inner=run(Bitmap.createScaledBitmap(detail,224,224,true));
   if(inner!=null){
    if(refineGypsum&&!inner.crystal)return full;
-   if(inner.crystal&&((w<=h&&full.gypsumEvidence<.20f)||matcher.names[full.top[0]].startsWith("Fossil · ")))return full;
+   if((inner.crystal||inner.gypsumComparison)&&((w<=h&&full.gypsumEvidence<.20f)||matcher.names[full.top[0]].startsWith("Fossil · ")))return full;
+   if(inner.gypsumComparison&&!full.strong()&&!full.crystal&&full.fieldHint<0){
+    if(!full.gypsumComparison||inner.referenceSimilarity>full.referenceSimilarity)return inner;
+    return full;
+   }
    if(full.fieldHint>=0&&!inner.crystal)return full;
+   // A second crop alone must not turn an ambiguous view into a gypsum lock.
+   if(inner.crystal){
+    boolean corroborated=full.crystal||matcher.names[full.top[0]].equals("Gypsum")||
+      matcher.names[full.top[0]].equals("Selenite (gypsum)");
+    if(!corroborated){
+     if(full.fieldHint>=0||full.strong())return full;
+     full.compareFirst=full.top[0];full.compareSecond=inner.top[0];
+     full.gypsumComparison=true;full.consensus=false;full.supportingPhotos=0;
+     return full;
+    }
+    if(!full.crystal||inner.referenceSimilarity>full.referenceSimilarity){
+     inner.tentative=true;
+     return inner;
+    }
+    return full;
+   }
    if(inner.pair>=0||inner.strong())return inner;
    if(inner.fieldHint>=0&&!full.consensus&&full.supportingPhotos<6&&!full.crystal&&
      (inner.fieldHint==full.compareFirst||inner.fieldHint==full.top[0]))return inner;

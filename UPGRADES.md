@@ -2,6 +2,10 @@
 
 Record new reports here with the version, input type, expected result, observed result and how to reproduce it. Keep personal photos and device identifiers out of the public repository. Close recognition issues only after testing new specimens from separate sources.
 
+## v0.17 automatic hold review
+
+A weak selenite specialist match could override a conflicting mineral and hold the camera. Added competing-label checks and a regression for repeated 60% matches. [Test plan](TEST_PLAN.md) and [case report](evaluation/v0.17.md). Smoky quartz recognition remains poor. Prioritise independent quartz and gypsum specimens and review newly introduced two-name errors.
+
 ## v0.15 common minerals
 
 Two comparison choices are now visible in the camera, with local feature notes. The added natural classifier improves single-name coverage on the 459-image development batch but still misses most specimens. Keep the 19 wrong single-name results and 360 unanswered scans open. Check new UK clusters with other photographers, particularly white quartz versus calcite and amethyst versus cubic fluorite. Test actual phone captures, dark backgrounds and saturated displays. Review the 22 two-choice misses in the 1,999-image batch. [Results and limitations](evaluation/README.md).
