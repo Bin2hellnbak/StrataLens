@@ -15,6 +15,36 @@ import static org.junit.Assert.*;
 @Config(sdk=34,qualifiers="w360dp-h780dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ZoomTest {
+ @Test public void previewKeepsAspectAcrossResizes(){
+  RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
+  org.robolectric.android.controller.ActivityController<Main> controller=Robolectric.buildActivity(Main.class).setup();
+  Main a=controller.get();
+  ZoomCamera camera=new ZoomCamera(a);
+  int checked=0;
+  for(int[] box:new int[][]{{1080,2340},{1440,3120},{1080,1920},{1920,1080},{1500,1500},{800,1280}}){
+   int w=box[0],h=box[1];
+   a.view.layout(0,0,w,h);
+   for(int[] stream:new int[][]{{1920,1080},{1440,1080},{1280,720}}){
+    for(int mount:new int[]{0,90,180,270})for(int display:new int[]{0,90,180,270}){
+     camera.displayDegrees=display;
+     camera.sensorToDisplay=(mount-display+360)%360;
+     boolean swap=camera.sensorToDisplay%180!=0;
+     a.previewWidth=stream[swap?1:0];a.previewHeight=stream[swap?0:1];
+     camera.orient();
+     float sx=w*a.view.getScaleX()/a.previewWidth,sy=h*a.view.getScaleY()/a.previewHeight;
+     assertEquals(sx,sy,.00001f);
+     assertTrue(sx*a.previewWidth>=w-.01f&&sy*a.previewHeight>=h-.01f);
+     Rect focus=camera.focusArea(w/2f,h/2f);
+     assertEquals(0,focus.centerX());assertEquals(0,focus.centerY());
+     float[] centre={w/2f,h/2f};a.view.getTransform(null).mapPoints(centre);
+     assertEquals(w/2f,centre[0],.01f);assertEquals(h/2f,centre[1],.01f);
+     checked++;
+    }
+   }
+  }
+  assertEquals(288,checked);
+  controller.pause().stop().destroy();
+ }
  @Test public void previewGeometry(){
   Size full=new Size(1920,1080);
   assertEquals(full,ZoomCamera.choose(new Size[]{new Size(1280,720),new Size(3840,2160),full}));

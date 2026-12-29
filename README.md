@@ -1,6 +1,6 @@
 # StrataLens
 
-[Automated test plan](TEST_PLAN.md) · [Latest test report](evaluation/v0.17.md)
+[Automated test plan](TEST_PLAN.md) · [Latest test report](evaluation/v0.18.md)
 
 [Repeatable recognition tests](evaluation/README.md) ·
 [Recognition benchmarks and improvement tracker](UPGRADES.md)

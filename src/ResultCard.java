@@ -114,7 +114,16 @@ final class ResultCard {
   clear();
   alternatives=new String[]{first,second};
   a.state.setText("UNCERTAIN · COMPARE");
-  a.name.setText(first+" or "+second+"?");
+  // A variety and its parent are compatible. Explain what is uncertain.
+  String title=first+" or "+second+"?";
+  if(first.equals("Quartz")||second.equals("Quartz")){
+   String variety=first.equals("Quartz")?second:first;
+   if(variety.equals("Smoky Quartz"))title="Quartz · possibly smoky";
+   if(variety.equals("Amethyst"))title="Quartz · possibly amethyst";
+  }else if(first.equals("Gypsum")&&second.equals("Selenite (gypsum)")){
+   title="Gypsum · possibly selenite";
+  }
+  a.name.setText(title);
   a.hint.setVisibility(View.GONE);
   wiki.setText("Compare features");wiki.setVisibility(View.VISIBLE);
  }

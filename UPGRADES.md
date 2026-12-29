@@ -2,6 +2,10 @@
 
 Record new reports here with the version, input type, expected result, observed result and how to reproduce it. Keep personal photos and device identifiers out of the public repository. Close recognition issues only after testing new specimens from separate sources.
 
+## v0.18 quartz review and crop conflicts
+
+[Results and limits](evaluation/v0.18.md). Added 1,386 mineral references and tightened weak suggestions on rare labels. A crop cannot turn a full-frame comparison into an automatic hold. Open issues include smoky quartz misses on alternate labels, low coverage for green minerals, loss of a crocidolite hint, unresolved wrong holds and independent device testing. The Gemporia photo is unverified.
+
 ## v0.17 automatic hold review
 
 A weak selenite specialist match could override a conflicting mineral and hold the camera. Added competing-label checks and a regression for repeated 60% matches. [Test plan](TEST_PLAN.md) and [case report](evaluation/v0.17.md). Smoky quartz recognition remains poor. Prioritise independent quartz and gypsum specimens and review newly introduced two-name errors.

@@ -32,6 +32,7 @@ final class Engine {
   matcher.loadShore(c.getAssets().open("shore.dat"));
   matcher.loadMinerals(c.getAssets().open("minerals.dat"));
   matcher.loadNatural(c.getAssets().open("natural.dat"));
+  matcher.review=new CrystalReview(c.getAssets().open("crystals.dat"),matcher.names);
   matcher.loadPairs(c.getAssets().open("pairs.dat"));
   matcher.loadCrystals(c.getAssets().open("selenite.dat"));
  }
@@ -64,9 +65,27 @@ final class Engine {
    detail=Bitmap.createBitmap(frame,w*28/100,h*8/100,w*44/100,h*78/100);
   }
   Matcher.Match inner=run(Bitmap.createScaledBitmap(detail,224,224,true));
+  return combine(full,inner,refineGypsum,w<=h);
+ }
+
+ // The narrow view stretches a thin strip to a square. It must not turn
+ // competing interpretations into an automatic hold.
+ Matcher.Match combine(Matcher.Match full,Matcher.Match inner,boolean refineGypsum,boolean portrait){
   if(inner!=null){
+   if(full.compareFirst>=0&&(inner.strong()||inner.pair>=0))return full;
+   // Both general rankings see quartz. Ignore a weak specialist override
+   // that only appears in the distorted detail. Preserve any full-frame lead.
+   if(portrait&&inner.gypsumComparison&&!full.crystal&&!full.gypsumComparison&&
+      isQuartz(matcher.names[full.top[1]])&&
+      matcher.names[full.top[0]].equals("Quartz")&&isQuartz(matcher.names[inner.top[0]])){
+    if(full.compareFirst<0&&full.fieldHint<0&&!full.consensus&&full.supportingPhotos<6&&
+       full.similarity>=.50f){
+     full.fieldHint=full.top[0];full.referenceSimilarity=full.similarity;
+    }
+    return full;
+   }
    if(refineGypsum&&!inner.crystal)return full;
-   if((inner.crystal||inner.gypsumComparison)&&((w<=h&&full.gypsumEvidence<.20f)||matcher.names[full.top[0]].startsWith("Fossil · ")))return full;
+   if((inner.crystal||inner.gypsumComparison)&&((portrait&&full.gypsumEvidence<.20f)||matcher.names[full.top[0]].startsWith("Fossil · ")))return full;
    if(inner.gypsumComparison&&!full.strong()&&!full.crystal&&full.fieldHint<0){
     if(!full.gypsumComparison||inner.referenceSimilarity>full.referenceSimilarity)return inner;
     return full;
@@ -93,6 +112,10 @@ final class Engine {
      (inner.fieldHint==full.compareFirst||inner.fieldHint==full.top[0]))return inner;
   }
   return full;
+ }
+ private static boolean isQuartz(String key){
+  return key.equals("Quartz")||key.startsWith("Quartz ")||key.endsWith(" Quartz")||
+   key.equals("Amethyst")||key.equals("Citrine")||key.equals("Morion");
  }
  Matcher.Match run(Bitmap frame)throws Exception{
   int size=224*224;

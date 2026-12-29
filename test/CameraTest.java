@@ -14,6 +14,61 @@ import java.io.*;
 @Config(sdk=34,qualifiers="w360dp-h780dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class CameraTest {
+ @Test public void uncertainVarietyStaysLive()throws Exception{
+  RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
+  org.robolectric.android.controller.ActivityController<Main> c=Robolectric.buildActivity(Main.class).setup();
+  Main a=c.get();a.worker.submit(()->{}).get();
+  Shadows.shadowOf(Looper.getMainLooper()).idle();
+  Matcher matcher=a.engine.matcher;
+  assertEquals(1386,matcher.review.labels.length);
+  java.util.List<String> keys=java.util.Arrays.asList(matcher.names);
+  Bitmap frame=Bitmap.createBitmap(224,224,Bitmap.Config.ARGB_8888);
+  a.holdAfter=0;
+  for(String[] labels:new String[][]{{"Quartz","Smoky Quartz","smoky"},{"Amethyst","Quartz","amethyst"},{"Gypsum","Selenite (gypsum)","selenite"}}){
+   Matcher.Match m=new Matcher.Match();
+   m.compareFirst=keys.indexOf(labels[0]);m.compareSecond=keys.indexOf(labels[1]);
+   m.top=new int[]{m.compareFirst,m.compareSecond,0};
+   m.similarity=.96f;m.margin=.2f;m.score=.7f;
+   for(int repeat=0;repeat<5;repeat++){
+    a.show(m,frame);assertFalse(a.paused);assertFalse(a.previousEligible);
+   }
+   assertTrue(a.name.getText().toString().contains("possibly "+labels[2]));
+   assertEquals(View.GONE,a.resultCard.percent.getVisibility());
+   assertArrayEquals(new String[]{labels[0],labels[1]},a.resultCard.alternatives);
+   a.show(null,frame);assertNull(a.resultCard.alternatives);
+  }
+  int quartz=keys.indexOf("Quartz"),gypsum=keys.indexOf("Selenite (gypsum)");
+  Matcher.Match wide=new Matcher.Match(),narrow=new Matcher.Match();
+  wide.top=new int[]{quartz,keys.indexOf("Citrine"),0};wide.similarity=.62f;wide.gypsumEvidence=.32f;
+  narrow.top=new int[]{keys.indexOf("Quartz Rutilated"),0,1};
+  narrow.gypsumComparison=true;narrow.compareFirst=narrow.top[0];narrow.compareSecond=gypsum;
+  assertSame(wide,a.engine.combine(wide,narrow,false,true));
+  assertEquals(quartz,wide.fieldHint);assertFalse(wide.strong());
+  wide.fieldHint=-1;wide.compareFirst=quartz;wide.compareSecond=keys.indexOf("Smoky Quartz");
+  narrow.compareFirst=narrow.compareSecond=-1;narrow.gypsumComparison=false;
+  narrow.score=.63f;narrow.similarity=.81f;narrow.margin=.12f;
+  assertTrue(narrow.strong());
+  assertSame(wide,a.engine.combine(wide,narrow,false,true));
+  assertFalse(wide.strong());
+  String folder=System.getProperty("field.smoky");
+  if(folder!=null){
+   for(int key:new int[]{475,484,510,534,549}){
+    Bitmap b=BitmapFactory.decodeFile(folder+"/"+key+".jpg");
+    assertNotNull(b);
+    for(float scale:new float[]{1f,.78f}){
+     int edge=Math.round(Math.min(b.getWidth(),b.getHeight())*scale);
+     Bitmap crop=Bitmap.createScaledBitmap(a.square(b,edge),224,224,true);
+     Matcher.Match match=a.engine.scan(crop);
+     a.show(null,frame);
+     for(int j=0;j<3;j++)a.show(match,crop);
+     System.out.println("SMOKY "+key+" "+scale+" "+a.name.getText()+" frozen="+a.paused);
+     assertFalse("Unexpected hold on smoky quartz",a.paused);
+     assertFalse(a.name.getText().toString().toLowerCase(java.util.Locale.ROOT).contains("selenite"));
+    }
+   }
+  }
+  c.pause().stop().destroy();
+ }
  @Test public void weakSeleniteNeverHolds()throws Exception{
   RuntimeEnvironment.getApplication().getSharedPreferences("updates",0).edit().putBoolean("auto",false).commit();
   org.robolectric.android.controller.ActivityController<Main> c=Robolectric.buildActivity(Main.class).setup();
@@ -222,7 +277,7 @@ public class CameraTest {
     a.paused=true;a.show(r);
     String label=a.name.getText().toString();
     System.out.println(path+" => "+label+" "+r.strong()+" "+r.referenceSimilarity);
-    assertFalse(label.contains("Selenite"));
+    assertFalse(label.toLowerCase(java.util.Locale.ROOT).contains("selenite"));
     if(r!=null&&r.tooth)found++;
     if(path.getName().equals("nik_1252.jpg")){
      assertEquals("Otodus",label);
@@ -320,7 +375,7 @@ public class CameraTest {
     a.paused=true;a.show(m);
     String result=a.name.getText().toString();
     System.out.println(path+" => "+a.state.getText()+" "+result);
-    if(result.contains("Selenite")){matches++;if(m.strong())possible++;}
+    if(result.toLowerCase(java.util.Locale.ROOT).contains("selenite")){matches++;if(m.strong())possible++;}
    }
    System.out.println("Selenite hits "+matches+" possible "+possible);
    assertTrue(matches>=13);

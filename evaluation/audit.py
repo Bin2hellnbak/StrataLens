@@ -16,14 +16,15 @@ def folders(rows):
 
 training = records("assets/Minerals.tsv")
 natural = records("assets/Natural.tsv")
-reference_dirs = folders(training + natural)
+crystals = records("assets/Crystals.tsv")
+reference_dirs = folders(training + natural + crystals)
 seen = set()
-for name in ("museum", "validation", "fresh", "natural"):
+for name in ("museum", "validation", "fresh", "natural", "unseen"):
     test_dirs = folders(records(f"evaluation/{name}.tsv"))
     require(not test_dirs & reference_dirs, f"Training specimen in {name}")
     # The first two v0.13 manifests share two folders. Keep them intact for
     # version comparisons but never count those as fresh specimens.
-    if name in ("fresh","natural"):
+    if name in ("fresh","natural","unseen"):
         require(not test_dirs & seen, "Reused evaluation specimen")
     seen.update(test_dirs)
 
@@ -55,7 +56,15 @@ with open("assets/natural.dat","rb") as f:
         index, = unpack(">i",f.read(4))
         require(names[index] == name and len(f.read(3*768)) == 3*768, f"Invalid field entry {key}")
     require(not f.read(1), "Trailing field data")
-print(f"Checked {count + size} added mineral references against {len(seen)} evaluation folders")
+with open("assets/crystals.dat","rb") as f:
+    n, added = unpack(">ii", f.read(8))
+    require(n == classes and added == len(crystals) == 1386, "Crystal count mismatch")
+    f.seek(2*n*768,1)
+    for name, path in crystals:
+        index, = unpack(">i",f.read(4))
+        require(0 <= index < n and names[index] == name, f"Wrong crystal label for {path}")
+    require(len(f.read()) == (added + 5*4)*768, "Wrong crystal model size")
+print(f"Checked {count + size + added} added mineral references against {len(seen)} evaluation folders")
 
 # The perturbations are deliberately derived from evaluation records only.
 cases=set()

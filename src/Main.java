@@ -382,7 +382,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(engine==null){message("Loading references…");return;}
   Matcher m=engine.matcher;
   LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(22),dp(14),dp(22),0);
-  body.addView(label((m.names.length+m.shoreLabels.length)+" labels  ·  "+(m.associations.length-1)+" combinations  ·  "+(m.labels.length+m.extra+m.additional+m.shoreCount+m.extraLabels.length+m.naturalIds.length+m.fieldIds.length)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
+  body.addView(label((m.names.length+m.shoreLabels.length)+" labels  ·  "+(m.associations.length-1)+" combinations  ·  "+(m.labels.length+m.extra+m.additional+m.shoreCount+m.extraLabels.length+m.naturalIds.length+m.fieldIds.length+m.review.labels.length)+" references\nVisual suggestions only. Look-alikes, treatments and authenticity require physical checks.",15,soft));
   EditText search=new EditText(this);search.setHint("Find a label");search.setSingleLine();body.addView(search);
   ListView list=new ListView(this);ArrayList<String> rows=new ArrayList<>();
   for(int i=0;i<m.names.length;i++)rows.add((m.names[i].equals("Barite")?"Baryte / Barite":displayName(m.names[i]))+"  ·  "+(m.counts[i]+m.extraCounts[i]+m.naturalCounts[i]));

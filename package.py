@@ -7,7 +7,7 @@ data=apk.read_bytes()
 with zipfile.ZipFile(apk) as z,patch.open('wb') as f:
     pos=0
     for i in sorted(z.infolist(),key=lambda i:i.header_offset):
-        if i.filename in ('assets/selenite.dat','assets/pairs.dat','assets/teeth.dat','assets/taxa.dat','assets/shore.dat','assets/minerals.dat','assets/natural.dat') or i.compress_type or i.file_size<100000 or not i.filename.startswith(('assets/','lib/')):continue
+        if i.filename in ('assets/selenite.dat','assets/pairs.dat','assets/teeth.dat','assets/taxa.dat','assets/shore.dat','assets/minerals.dat','assets/natural.dat','assets/crystals.dat') or i.compress_type or i.file_size<100000 or not i.filename.startswith(('assets/','lib/')):continue
         h=i.header_offset
         start=h+30+sum(struct.unpack_from('<HH',data,h+26))
         name=i.filename.encode()

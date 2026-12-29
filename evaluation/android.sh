@@ -54,5 +54,6 @@ if [[ -n "${FIELD_FIXTURES:-}" ]];then
   args+=("-Dfield.samples=$FIELD_FIXTURES/fieldtest" "-Dtest.teeth=$FIELD_FIXTURES/toothtest"
     "-Dfield.crystals=$FIELD_FIXTURES/geo15/photos" "-Dshore=$FIELD_FIXTURES/df13imgs" "-Dtest.samples=$FIELD_FIXTURES/held.txt")
 fi
+if [[ -n "${SMOKY_FIXTURES:-}" ]];then args+=("-Dfield.smoky=$SMOKY_FIXTURES");fi
 java "${args[@]}" -Drobolectric.dependency.dir="$deps" -cp "$cp" org.junit.runner.JUnitCore \
   app.stratalens.offline.PatchTest app.stratalens.offline.ZoomTest app.stratalens.offline.UpdatesTest app.stratalens.offline.CameraTest

@@ -1,1 +1,1 @@
-Checks selenite against competing minerals before holding a result. Weak visual matches stay live. Adds offline comparison tips for smoky quartz and gypsum.
+Improved offline quartz and amethyst recognition with 1,386 additional museum references. The result now explains when a variety is uncertain, such as “Quartz · possibly smoky”. A narrow crop cannot lock over an existing comparison. Results are visual leads and can still be wrong.

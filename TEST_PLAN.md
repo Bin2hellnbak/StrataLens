@@ -1,42 +1,42 @@
 # StrataLens automated test and improvement plan
 
-The first goal is to prevent a wrong frozen answer. The second is to give a useful answer more often, including on UK beach finds and natural clusters. All recurring work runs off the phone. Nothing in this suite schedules Android work or uploads camera frames.
+The first goal is to prevent a wrong frozen answer. The second is to give a useful answer more often, including on UK beach finds and natural clusters. Run the checks on demand and on code changes. There is no timed task. Nothing in this suite schedules Android work or uploads camera frames.
 
 ## Current operating loop
 
 1. Capture the commit, model digest, corpus versions and environment. Check the tree for uncommitted user work. Use an isolated directory for experiments.
-2. Run `bash evaluation/run.sh` with Python 3 and JDK 17. Inspect `out/qa/summary.md` and `out/qa/cases.tsv`. Run `bash evaluation/android.sh` on Linux with Maven, JDK 17, ANDROID_HOME, platform 35 and build tools 35.0.0. Optional FIELD_FIXTURES points to local camera examples. NEGATIVE_CONTROLS points to the local unrelated-image file. Record missing optional tests explicitly.
+2. Run `bash evaluation/run.sh` with Python 3 and JDK 17. Inspect `out/qa/summary.md` and `out/qa/cases.tsv`. Run `bash evaluation/android.sh` on Linux with Maven, JDK 17, ANDROID_HOME, platform 35 and build tools 35.0.0. Optional FIELD_FIXTURES and SMOKY_FIXTURES point to local camera examples. NEGATIVE_CONTROLS points to the local unrelated-image file. Record missing optional tests explicitly.
 3. Rank failures by new false holds, repeated wrong names, missed common finds, then blanks. Identify the precise step responsible by replaying the full image, centre crop, competing classifier scores, final decision and consecutive frames separately.
 4. Reproduce one failure with the smallest legal fixture. Add an assertion before changing code. Compare the installed release and one candidate on the same records. Keep training, tuning and final confirmation specimens separate.
-5. Run the whole suite again. Record denominators, which cases changed, photos excluded and the next highest-priority failure. Discard changes that trade away safety without review. Keep the last signed package and rollback path. Never release unattended from the daily task.
+5. Run the whole suite again. Record denominators, which cases changed, photos excluded and the next highest-priority failure. Discard changes that trade away safety without review. Keep the last signed package and rollback path.
 
 ## What runs automatically
 
 | Check | Coverage and failure condition |
 | --- | --- |
 | Manifest audit | Check supplemental training directories, label IDs, vector sizes, source paths and every stress group. Keep the two documented shared historical evaluation folders out of new validation. |
-| Recognition | Replay 4,306 original records including 55 crabs and 459 common minerals. Require coverage floors and upper error bounds separately on each batch. |
+| Recognition | Replay 4,306 original records and 1,049 additional mineral records across the batches. The original records include 55 crabs and 459 common minerals. Require coverage floors and upper error bounds separately on each batch. |
 | Robustness | Replay 1,098 derived views of 183 of those mineral records. Check each condition separately. Never add these to the independent specimen count. |
-| Decision changes | Compare 5,404 case IDs and labels with evaluation/baseline.tsv. Block new wrong hold-eligible outputs, including a changed wrong name on a previously wrong case. Check incorrect single answers and combined errors per batch. A new correct result cannot cancel out a new wrong hold elsewhere. |
+| Decision changes | Compare 6,453 case IDs and labels with evaluation/baseline.tsv. Block new wrong hold-eligible outputs, including a changed wrong name on a previously wrong case. Check incorrect single answers and combined errors per batch. A new correct result cannot cancel out a new wrong hold elsewhere. |
 | Test integrity | Inject missing and duplicate cases, changed labels, false holds, wrong answers and a 60% selenite lock into temporary reports. Fail if any escape detection. |
 | Android simulation | Exercise camera sizing and orientation, zoom, crop, AF, torch, freeze, haptics, resume, loss of preview, flat images, weak selenite sequences and foreground updates. Simulate API 34. Check truncated, corrupted, wrong-size and valid patch streams. |
-| Local extension | Run the 200 unrelated controls and publisher photo probes when available. Missing files are a coverage gap. Do not copy private fixtures to public CI. |
+| Local extension | Run the 1,200 unrelated controls and publisher photo probes when available. Missing files are a coverage gap. Do not copy private fixtures to public CI. |
 
 The report uses exact archive keys. An association response on a single-label test is conservatively counted as a mismatch even if one component agrees. Gypsum and its selenite variety are separate labels. A hold opportunity means a single frame was eligible. Only sequence tests can show an actual lock. Report hints, two-name comparisons, broader fossil groups and blanks separately.
 
-## Daily rotation
+## Investigation checklist
 
-The daily task runs the fixed checks, then works on one investigation. Rotate by UTC weekday and interrupt the rotation for a newly reported wrong hold or broken camera.
+Run the relevant investigations in the current session. Start with any newly reported wrong hold or broken camera.
 
-| Day | Investigation | Evidence to add |
+| Area | Investigation | Evidence to add |
 | --- | --- | --- |
-| Monday | Smoky quartz, clear quartz, selenite, calcite, topaz and glass | Check tint, prism faces, striations and pointed ends. Compare the full object with narrow crops. Start with the 17 smoky quartz records. |
-| Tuesday | Natural clusters and mixed specimens | Amethyst versus purple fluorite, malachite versus chrysocolla, baryte on calcite and pyrite in matrix. Annotate primary, accessory and unresolved minerals separately. |
-| Wednesday | UK coastal fossils | Sheppey and Folkestone teeth, burrows, wood, pyritised fruits, ammonites, crab fragments and modern shell mimics. Prefer NHM London and museum records with specimen identifiers. |
-| Thursday | Worldwide fossils | Rotate institutions and taxonomic groups. Evaluate family, genus and species independently. Never give species credit for a correct broad label. |
-| Friday | Camera and display shifts | Vary crop, lighting, rotation, background, hand position and visible screen border. Test false confidence from glare, coloured LEDs and moiré. Distinguish true captures from synthetic probes. |
-| Saturday | Negative controls and motion | Empty scenes, ordinary pebbles, glass, plants, people, printed text and unrelated objects. Test panning between two specimens, focus changes, zoom, manual pause and stale inference callbacks. |
-| Sunday | Audit and release review | Review the confusion table, hardest failures, model and app sizes, network permissions, upgrade compatibility and battery/latency evidence. Report the week's best reproducible gain and largest unresolved issue. |
+| Varieties | Smoky quartz, clear quartz, selenite, calcite, topaz and glass | Check tint, prism faces, striations and pointed ends. Compare the full object with narrow crops. Start with the 17 smoky quartz records. |
+| Mixtures | Natural clusters and mixed specimens | Amethyst versus purple fluorite, malachite versus chrysocolla, baryte on calcite and pyrite in matrix. Annotate primary, accessory and unresolved minerals separately. |
+| UK | UK coastal fossils | Sheppey and Folkestone teeth, burrows, wood, pyritised fruits, ammonites, crab fragments and modern shell mimics. Prefer NHM London and museum records with specimen identifiers. |
+| Global | Worldwide fossils | Rotate institutions and taxonomic groups. Evaluate family, genus and species independently. Never give species credit for a correct broad label. |
+| Optics | Camera and display shifts | Vary crop, lighting, rotation, background, hand position and visible screen border. Test false confidence from glare, coloured LEDs and moiré. Distinguish true captures from synthetic probes. |
+| Controls | Negative controls and motion | Empty scenes, ordinary pebbles, glass, plants, people, printed text and unrelated objects. Test panning between two specimens, focus changes, zoom, manual pause and stale inference callbacks. |
+| Release | Audit and release review | Review the confusion table, hardest failures, model and app sizes, network permissions, upgrade compatibility and battery/latency evidence. Report the best reproducible gain and largest unresolved issue. |
 
 ## Next work, in priority order
 

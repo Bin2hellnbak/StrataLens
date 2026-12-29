@@ -14,6 +14,7 @@ public final class Benchmark {
   m.loadShore(new FileInputStream("assets/shore.dat"));
   m.loadMinerals(new FileInputStream("assets/minerals.dat"));
   m.loadNatural(new FileInputStream("assets/natural.dat"));
+  m.review=new CrystalReview(new FileInputStream("assets/crystals.dat"),m.names);
   return m;
  }
  public static void main(String[] argv)throws Exception{

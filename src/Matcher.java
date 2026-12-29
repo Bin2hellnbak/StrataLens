@@ -10,6 +10,7 @@ final class Matcher {
  static final int D=768;
  private float[] crystalWeights,crystalRefs;
  private int selenite=-1,shark=-1;
+ CrystalReview review;
  ToothIndex taxa;
  private float[] toothWeights,toothRefs;
  void loadTeeth(InputStream in)throws IOException{
@@ -149,7 +150,7 @@ final class Matcher {
  }
  private float[] expandedWeights,centroids,expandedRefs;
  int[] extraLabels=new int[0],extraCounts;
- private static float[] unpack(DataInputStream data,int n)throws IOException {
+ static float[] unpack(DataInputStream data,int n)throws IOException {
   byte[] bytes=new byte[n];data.readFully(bytes);
   float[] v=new float[n];
   for(int i=0;i<n;i++)v[i]=bytes[i]/512f;
@@ -186,6 +187,7 @@ final class Matcher {
   if(k==selenite||names[k].equals("Agate"))return;
   float weight=dot(x,expandedWeights,k*D);
   if(weight<.18f)return;
+  m.checkedExpanded=true;
   for(int i=0;i<extraLabels.length;i++){
    int l=extraLabels[i];
    float value=dot(x,expandedRefs,i*D);
@@ -283,11 +285,22 @@ final class Matcher {
   int pair=-1;
   String comparison;
   ToothIndex.Candidate[] choices;
+  boolean checkedExpanded;
   boolean crystal,tooth,shore,consensus,expanded;
   float gypsumEvidence;
   boolean tentative,gypsumComparison;
   int supportingPhotos;
   boolean strong(){return (!crystal||referenceSimilarity>=.80f)&&fieldHint<0&&compareFirst<0&&((crystal||tooth)?!tentative:similarity>=.42f && margin>=.085f && score>=.34f);}
+ }
+ private void reviewMineral(float[] x,float[] near,Match m,boolean includeNatural){
+  if(review==null||m.fieldHint>=0||names[m.top[0]].startsWith("Fossil"))return;
+  if(!m.checkedExpanded)for(int i=0;i<extraLabels.length;i++){
+   int k=extraLabels[i];near[k]=Math.max(near[k],dot(x,expandedRefs,i*D));
+  }
+  if(includeNatural)for(int i=0;i<naturalIds.length;i++){
+   int k=naturalIds[i];near[k]=Math.max(near[k],dot(x,naturalRefs,i*D));
+  }
+  review.review(x,near,m);
  }
  Match predict(float[] x){
   for(int offset=0;offset<D;offset+=384){
@@ -343,6 +356,7 @@ final class Matcher {
      result.referenceSimilarity=nearest;
      result.compareFirst=top[0];result.compareSecond=selenite;
      result.gypsumComparison=true;
+     reviewMineral(x,sim,result,true);
      return result;
     }
     if(nearest>=.80f || (supported&&nearest>=.48f&&!result.strong())){
@@ -372,12 +386,19 @@ final class Matcher {
     double rank=(Math.log(pooled[i])/40+3*ridge+2*sim[i])/6;
     if(i==top[0])leader=rank;else other=Math.max(other,rank);
    }
-   result.consensus=leader-other>=.075;
+   // In small classes a single close neighbour can dominate both
+   // rankings. Require a stronger score or at least three local votes.
+   int votes=0;
+   for(int label:neighbors)if(label==top[0])votes++;
+   result.consensus=leader-other>=.075&&
+     (counts[top[0]]>=10||result.score>=.40f||votes>=3);
   }
   if(!result.strong()&&!result.crystal&&!result.consensus&&result.supportingPhotos<6)
    mineralHint(x,sim,result,distances,neighbors);
-  if(!result.strong()&&!result.crystal&&!result.consensus&&result.supportingPhotos<6)
+  if(!result.strong()&&!result.crystal&&!result.consensus&&result.supportingPhotos<6){
    natural(x,sim,scores,result);
+   reviewMineral(x,sim,result,false);
+  }
   return result;
  }
 }
