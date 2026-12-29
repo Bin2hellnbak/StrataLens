@@ -64,7 +64,7 @@ final class ZoomCamera {
   boolean swap=sensorToDisplay%180!=0;
   a.previewWidth=swap?size.getHeight():size.getWidth();
   a.previewHeight=swap?size.getWidth():size.getHeight();
-  a.fillPreview();orient();
+  a.fillPreview();
   SurfaceTexture texture=a.view.getSurfaceTexture();
   texture.setDefaultBufferSize(size.getWidth(),size.getHeight());
   output=new Surface(texture);
@@ -104,7 +104,22 @@ final class ZoomCamera {
   }
   return m;
  }
- void orient(){a.view.setTransform(transform(a.view.getWidth(),a.view.getHeight(),displayDegrees));}
+ void orient(){
+  int w=a.view.getWidth(),h=a.view.getHeight();
+  if(w<=0||h<=0||a.previewWidth<=0||a.previewHeight<=0)return;
+  // TextureView fits the producer to both dimensions independently. Undo
+  // that stretch on the view itself so bitmap reads retain the full stream.
+  float fill=Math.max(w/(float)a.previewWidth,h/(float)a.previewHeight);
+  a.view.setTransform(transform(w,h,displayDegrees));
+  a.view.setScaleX(fill*a.previewWidth/w);
+  a.view.setScaleY(fill*a.previewHeight/h);
+ }
+ Rect focusArea(float x,float y){
+  int w=a.view.getWidth(),h=a.view.getHeight();
+  float u=w*.5f+(x-w*.5f)/a.view.getScaleX();
+  float v=h*.5f+(y-h*.5f)/a.view.getScaleY();
+  return CameraTouch.area(u,v,w,h,sensorToDisplay,false);
+ }
  void fail(){
   if(!current())return;
   a.legacyOnly=true;a.release();a.view.postDelayed(a::open,250);
@@ -113,7 +128,7 @@ final class ZoomCamera {
   if(session!=null)session.close();
   if(device!=null)device.close();
   if(output!=null)output.release();
-  a.view.setTransform(null);
+  a.view.setTransform(null);a.view.setScaleX(1);a.view.setScaleY(1);
  }
  void repeat()throws CameraAccessException{
   session.setRepeatingRequest(request.build(),results,a.ui);

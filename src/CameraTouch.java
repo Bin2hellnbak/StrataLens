@@ -131,7 +131,7 @@ final class CameraTouch implements View.OnTouchListener {
    if(!a.modern.autoFocus){a.message("Tap focus unavailable");return;}
    try{
     boolean spot=a.modern.afRegions>0;
-    a.modern.focus(area(x,y,a.view.getWidth(),a.view.getHeight(),rotation,false));
+    a.modern.focus(a.modern.focusArea(x,y));
     focusing=true;
     ring.setX(spot?x+a.view.getLeft()-a.dp(32):(a.root.getWidth()-a.dp(64))/2f);
     ring.setY(spot?y+a.view.getTop()-a.dp(32):(a.root.getHeight()-a.dp(64))/2f);

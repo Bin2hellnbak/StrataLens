@@ -56,14 +56,34 @@ public class ZoomTest {
   a.touch.target=500;a.touch.applyZoom();
   assertEquals(5f,a.modern.request.get(CaptureRequest.CONTROL_ZOOM_RATIO),.001);
   assertTrue(a.modern.settling());
-  assertEquals(1f,a.view.getScaleX(),.001);
+  // Hardware zoom must leave the screen's aspect correction unchanged.
+  for(int[] shape:new int[][]{{1080,2340},{1440,3120},{1080,2400},{1080,1920},{900,1200},{1080,2340}}){
+   int w=shape[0],h=shape[1];
+   a.root.layout(0,0,w,h);a.view.layout(0,0,w,h);
+   for(int sourceWidth:new int[]{1080,1440}){
+    a.previewWidth=sourceWidth;a.previewHeight=1920;a.fillPreview();
+    float sx=a.view.getScaleX(),sy=a.view.getScaleY();
+    assertEquals(-1,a.view.getLayoutParams().width);
+    assertEquals(-1,a.view.getLayoutParams().height);
+    assertEquals("A circle must stay round",w*sx/sourceWidth,h*sy/1920,.0001);
+    assertEquals(1f,Math.min(sx,sy),.0001);
+    assertEquals(new Rect(-100,-100,100,100),a.modern.focusArea(w/2f,h/2f));
+    a.modern.orient();
+    assertEquals(sx,a.view.getScaleX(),.0001);
+    assertEquals(sy,a.view.getScaleY(),.0001);
+   }
+  }
+  a.previewWidth=1080;a.fillPreview();
+  assertEquals(1.21875f,a.view.getScaleX(),.0001);
+  assertEquals(1f,a.view.getScaleY(),.0001);
+  assertEquals(new Rect(-100,721,100,921),a.modern.focusArea(0,1170));
   Bitmap raw=Bitmap.createBitmap(1080,1920,Bitmap.Config.ARGB_8888);
   assertSame(raw,a.touch.visibleFrame(raw));
   a.modern.reportZoom(2f,2f);
   assertEquals(1f,a.modern.confirmed,.001);
   a.modern.reportZoom(5f,5f);
   assertEquals(5f,a.modern.confirmed,.001);
-  a.root.layout(0,0,1080,2340);a.view.layout(-118,0,1198,2340);
+  a.onSurfaceTextureSizeChanged(a.view.getSurfaceTexture(),1080,2340);
   assertEquals(691,a.scanEdge(raw));
   // Camera2's SurfaceTexture has already applied the sensor orientation.
   // Mark the top, bottom and left of the upright scene independently.
@@ -102,6 +122,7 @@ public class ZoomTest {
   a.touch.restoreFocus();
   a.touch.target=100;a.touch.applyZoom();
   assertEquals(1f,a.modern.request.get(CaptureRequest.CONTROL_ZOOM_RATIO),.001);
+  assertEquals(1.21875f,a.view.getScaleX(),.0001);
   a.displayFrame(upright,true);
   Bitmap held=((android.graphics.drawable.BitmapDrawable)a.still.getDrawable()).getBitmap();
   assertEquals(Color.RED,held.getPixel(540,730));

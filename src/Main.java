@@ -73,7 +73,15 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   if(lp.topMargin!=margin){lp.topMargin=margin;item.setLayoutParams(lp);}
  }
  int previewWidth,previewHeight;
+ // Camera2 keeps the surface at the window size. The legacy camera uses an
+ // oversized child instead, since its view scale is reserved for pinch zoom.
  void fillPreview(){
+  if(modern!=null){
+   if(view.getLayoutParams().width!=-1||view.getLayoutParams().height!=-1)
+    view.setLayoutParams(new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+   modern.orient();
+   return;
+  }
   if(previewWidth==0||root.getWidth()==0||root.getHeight()==0)return;
   double scale=Math.max((double)root.getWidth()/previewWidth,(double)root.getHeight()/previewHeight);
   int w=(int)Math.ceil(previewWidth*scale),h=(int)Math.ceil(previewHeight*scale);
@@ -239,7 +247,13 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    }else ui.postDelayed(this,1000);
   }
  };
- public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){if(modern!=null)modern.orient();}
+ public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){
+  if(modern!=null&&modern.size!=null){
+   // TextureView resets the default buffer when its window changes size.
+   s.setDefaultBufferSize(modern.size.getWidth(),modern.size.getHeight());
+   modern.orient();
+  }
+ }
  public boolean onSurfaceTextureDestroyed(SurfaceTexture s){release();return true;}
  void schedule(){ui.removeCallbacks(scan);if(active&&!paused&&connected()&&engine!=null)ui.postDelayed(scan,350);}
  final Runnable scan=()->{
@@ -258,7 +272,9 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   }else schedule();
  };
  int scanEdge(Bitmap b){
-  return Math.max(1,Math.round(.78f*root.getWidth()*b.getWidth()/Math.max(1,view.getWidth())));
+  // getBitmap reads the full stream before the view's centre crop.
+  float displayed=view.getWidth()*(modern==null?1f:view.getScaleX());
+  return Math.max(1,Math.round(.78f*root.getWidth()*b.getWidth()/Math.max(1f,displayed)));
  }
  Bitmap modelInput(Bitmap b){
   Bitmap crop=square(b,scanEdge(b));
@@ -279,7 +295,7 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   panel.update(Bitmap.createScaledBitmap(image,18,18,true));still.setImageBitmap(image);still.setVisibility(View.VISIBLE);root.getChildAt(2).invalidate();
  }
  void freeze(Bitmap b,boolean fromCamera){
-  Bitmap image=fromCamera?square(b,Math.round(root.getWidth()*.78f*b.getWidth()/Math.max(1,view.getWidth()))):b;
+  Bitmap image=fromCamera?square(b,scanEdge(b)):b;
   displayFrame(image,false);
   status("OFFLINE","Comparing…","Looking for similar references.");
   analyze(image,null);

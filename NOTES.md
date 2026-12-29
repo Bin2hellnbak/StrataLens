@@ -1,1 +1,1 @@
-Adds a classifier for common natural minerals and 1,404 reference examples. Close calls can show two possibilities with offline tips to tell them apart. New comparisons keep the camera live.
+Fixes stretched camera previews on tall screens. Keeps the preview centred at its natural proportions when opening, resuming and zooming. Aligns tap focus, scan guide and held frames with the visible crop.
